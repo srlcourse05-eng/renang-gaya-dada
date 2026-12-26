@@ -18,7 +18,7 @@ button{cursor:pointer;border:0;border-radius:16px;font-weight:600;color:#fff;bac
 button:active:not(:disabled){transform:translateY(5px);box-shadow:0 1px 0 #0a67a8}
 .ikon{width:44px;height:44px;font-size:20px;margin-left:8px}
 .layar{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:74px 14px 44px;z-index:2;overflow:auto}
-.kartu{margin:auto;width:min(440px,100%);background:#ffffffc4;backdrop-filter:blur(10px);border:2px solid #fff;border-radius:26px;padding:20px;text-align:center;box-shadow:0 14px 40px #0453}
+.kartu{margin:auto;width:min(440px,100%);background:#ffffffc4;border:2px solid #fff;border-radius:26px;padding:20px;text-align:center;box-shadow:0 14px 40px #0453}
 h1{font-size:clamp(24px,6vw,34px);line-height:1.1;margin-bottom:14px}
 input{width:100%;padding:13px;border-radius:14px;border:3px solid #7cc8f5;font-size:18px;text-align:center;margin-bottom:14px}
 .besar{width:100%;padding:14px;font-size:21px;background:#ff9f1c;box-shadow:0 6px 0 #c46f00}
@@ -29,6 +29,8 @@ footer{position:fixed;bottom:max(8px,env(safe-area-inset-bottom));width:100%;tex
 .bar i{display:block;height:100%;width:0;background:#ff9f1c;transition:width .6s}
 .soal{position:fixed;left:10px;right:10px;bottom:34px;max-width:640px;max-height:52%;overflow:auto;margin:auto;background:#fffe;border-radius:22px;padding:14px;z-index:2;text-align:center}
 .soal h2{font-size:17px;margin-bottom:10px}
+.tonton h2,.tonton .opsi{display:none}
+#aksi{font-size:13px;opacity:.75;margin-top:4px}
 .opsi{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:6px}
 .opsi button{padding:10px;font-size:15px}
 .opsi .benar{background:#22b573;box-shadow:0 6px 0 #137a4b}
@@ -63,7 +65,7 @@ footer{position:fixed;bottom:max(8px,env(safe-area-inset-bottom));width:100%;tex
 </div>
 <div class="soal hide" id="panel">
   <h2 id="tanya"></h2><div class="opsi" id="opsi"></div>
-  <p id="umpan"></p><button id="lanjut" class="hide">Lanjut ➜</button>
+  <p id="aksi"></p><p id="umpan"></p><button id="lanjut" class="hide">Lanjut ➜</button>
 </div>
 <div class="layar hide" id="hasil"><div class="kartu">
   <h1>🏁 FINIS!</h1><h2 id="rNama"></h2>
@@ -145,7 +147,7 @@ let posX = MULAI_X, targetX = MULAI_X, aksi = null, mode = 'lobby', getar = 0, w
 
 function mesh(geo, warna, induk, x=0, y=0, z=0){
   const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color:warna, roughness:.7, flatShading:true}));
-  m.position.set(x,y,z); m.castShadow = true; m.receiveShadow = true; induk.add(m); return m;
+  m.position.set(x,y,z); m.receiveShadow = true; induk.add(m); return m;
 }
 const kotak = (w,h,d) => new THREE.BoxGeometry(w,h,d);
 const bola = r => new THREE.SphereGeometry(r,10,8);
@@ -153,7 +155,7 @@ const grup = (induk,x=0,y=0,z=0) => { const g = new THREE.Group(); g.position.se
 
 function buatDunia(){
   renderer = new THREE.WebGLRenderer({antialias:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   document.body.prepend(renderer.domElement);
   scene = new THREE.Scene();
@@ -162,7 +164,7 @@ function buatDunia(){
   scene.add(new THREE.HemisphereLight(0xffffff,0x3a7ca5,.75));
   const matahari = new THREE.DirectionalLight(0xffffff,.8);
   matahari.position.set(8,18,10); matahari.castShadow = true;
-  matahari.shadow.mapSize.set(2048,2048); matahari.shadow.radius = 4;
+  matahari.shadow.mapSize.set(1024,1024); matahari.shadow.radius = 4;
   Object.assign(matahari.shadow.camera,{left:-26,right:26,top:14,bottom:-14});
   scene.add(matahari);
 
@@ -171,9 +173,17 @@ function buatDunia(){
   [-6.5,6.5].forEach(z => mesh(kotak(44,2.8,1), 0xf1e3c6, scene, 0,-1.1,z));
   [-21.5,21.5].forEach(x => mesh(kotak(1,2.8,12), 0xf1e3c6, scene, x,-1.1,0));
   [-3,0,3].forEach(z => mesh(kotak(36,.05,.3), 0x0d5c91, scene, 0,-2.17,z));
-  [-2,2].forEach(z => { for (let x=-20;x<=20;x+=1) mesh(bola(.18), x%4 ? 0xffffff : 0xff5a5f, scene, x,0,z); });
+  // tali lintasan: satu draw call
+  const tali = new THREE.InstancedMesh(bola(.18), new THREE.MeshStandardMaterial(), 82), mat = new THREE.Matrix4();
+  let n = 0;
+  [-2,2].forEach(z => { for (let x=-20;x<=20;x++) { tali.setMatrixAt(n, mat.makeTranslation(x,0,z)); tali.setColorAt(n++, new THREE.Color(x%4 ? 0xffffff : 0xff5a5f)); } });
+  scene.add(tali);
+  // dinding latihan (tolakan & sentuhan)
+  dinding = mesh(kotak(.3,2,2.6), 0xf1e3c6, scene); dinding.visible = false;
+  const geo = new THREE.OctahedronGeometry(.14);
+  for (let i=0;i<120;i++) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({transparent:true})); m.visible = false; scene.add(m); partikel.push({m,umur:0}); }
   for (let i=0;i<8;i++) mesh(kotak(.1,.4,.9), i%2 ? 0x222222 : 0xffffff, scene, 20.95,.3,-3.2+i*.92);
-  air = new THREE.Mesh(new THREE.PlaneGeometry(42,12,60,20),
+  air = new THREE.Mesh(new THREE.PlaneGeometry(42,12,42,12),
     new THREE.MeshStandardMaterial({color:0x1fa8e8, transparent:true, opacity:.55, roughness:.25, flatShading:true}));
   air.rotation.x = -Math.PI/2; scene.add(air);
 
@@ -197,6 +207,7 @@ function buatDunia(){
     mesh(kotak(.18,.14,.34), 0x7b2ff7, lutut, -.75,0,s*.05);
     kaki.push({g:pinggul,l:lutut,s});
   });
+  renang.traverse(o => { if (o.isMesh) o.castShadow = true; });
   ukuran(); addEventListener('resize', ukuran);
 }
 
@@ -212,71 +223,139 @@ function ukuran(){
 }
 
 function semburan(n, warna, x, y, sebar, naik, gravitasi){
-  for (let i=0;i<n;i++) {
-    const m = new THREE.Mesh(new THREE.OctahedronGeometry(.07+Math.random()*.1),
-      new THREE.MeshBasicMaterial({color:warna, transparent:true}));
-    m.position.set(x+(Math.random()-.5)*sebar, y, (Math.random()-.5)*sebar);
-    scene.add(m);
-    partikel.push({m, vx:(Math.random()-.5)*2, vy:naik*(.5+Math.random()), vz:(Math.random()-.5)*2, g:gravitasi, umur:1.2});
+  for (const q of partikel) {
+    if (n <= 0) break;
+    if (q.umur > 0) continue;
+    n--;
+    q.m.position.set(x+(Math.random()-.5)*sebar, y, (Math.random()-.5)*sebar);
+    q.m.material.color.setHex(warna); q.m.visible = true;
+    Object.assign(q,{vx:(Math.random()-.5)*2, vy:naik*(.5+Math.random()), vz:(Math.random()-.5)*2, g:gravitasi, umur:1.2});
   }
 }
 
-// Satu siklus gerak: lengan (0..1) lalu kaki (0..1)
 const puncak = p => Math.sin(Math.PI*Math.min(1,Math.max(0,p)));
-function pose(stage, t){
-  const f = (t*.9)%1;
-  let tarik = 0, tendang = 0;
-  if (stage === 3) tarik = puncak(f);
-  if (stage === 2) tendang = puncak(f);
-  if (stage === 4) { tarik = puncak(f/.5); tendang = puncak((f-.4)/.45); }
-  lengan.forEach(a => a.g.rotation.set(0, -a.s*tarik*1.5, -tarik*.7));
-  kaki.forEach(k => { k.g.rotation.set(0, k.s*tendang*.75, -tendang*.25); k.l.rotation.set(0, -k.s*tendang*1.3, tendang*.7); });
-  kepala.position.y = .08 + tarik*.35;
-  badan.rotation.z = tarik*.25;
-}
+const datar = () => ({r:0,y:.05,x:0,a:[0,0],z:[0,0],sp:0,hz:[0,0],k:[0,0],head:0,hy:0,bz:0,yaw:0,perut:1,dinding:0});
+const berdiri = P => Object.assign(P,{r:Math.PI/2, y:-.1, a:[2.8,2.8]});
+const kedua = (P,n,v) => P[n] = [v,v];
+const ulang = (t,c=1) => puncak((t*c)%1);
 
-let lalu = 0;
+// Setiap gerakan: (pose, waktu dalam detik, progres 0..1)
+const G = {
+  lompat:(P,t,p)=>{ berdiri(P); P.y = puncak(p/.5)*1.8 - (p>.5 ? puncak((p-.5)*2)*1.4 : 0); P.r -= p*1.4; },
+  panas:(P,t)=>{ berdiri(P); P.a=[1.6+Math.sin(t*5),1.6+Math.sin(t*5)]; P.bz=Math.sin(t*4)*.25; },
+  makan:(P,t,p)=>{ berdiri(P); P.a=[2.8,.5]; P.z=[0,-.8-ulang(t,2)*.6]; P.perut=1+p; },
+  lari:(P,t,p)=>{ berdiri(P); const s=Math.sin(t*10); P.hz=[s*.8,-s*.8]; P.k=[-.6,-.6]; P.x=p*2; P.y=.4; },
+  dalam:(P,t,p)=>{ berdiri(P); P.y=-p*1.3; },
+  papan:(P,t,p)=>{ berdiri(P); P.y=p<.6 ? 1.8+ulang(t,2)*.4 : 1.8-(p-.6)*7; },
+  dangkal:(P,t)=>{ berdiri(P); P.y=.15; P.a=[2.8,2+Math.sin(t*6)*.5]; },
+  sendiri:(P,t)=>{ berdiri(P); P.hy=Math.sin(t*3); P.a=[2.2,2.2]; },
+  hirupAtas:(P,t)=>{ const q=ulang(t,.8); P.head=q*.45; P.bz=q*.25; kedua(P,'a',q*1.2); },
+  hirupAir:(P,t)=>{ P.y=-.6; P.head=-ulang(t,1)*.2; },
+  tahan:(P,t)=>{ P.y=-.15; P.bz=Math.sin(t*14)*.06; },
+  selam:(P,t,p)=>{ P.y=-puncak(p)*1.5; P.bz=-Math.cos(Math.PI*p)*.4; },
+  embusAtas:(P,t)=>{ berdiri(P); P.head=.1+ulang(t,1.5)*.2; },
+  telan:(P,t)=>{ berdiri(P); P.head=ulang(t,2)*-.2; P.y=-.6; },
+  embusAir:(P,t)=>{ P.y=-.2; P.head=-.25; if (Math.random()<.5) semburan(1,0xffffff,posX+1.3,-.3,.3,1,0); },
+  tegak:(P)=>berdiri(P),
+  lurus:(P,t,p)=>{ P.x=p*2; },
+  lengkung:(P)=>{ P.bz=.5; P.head=.35; kedua(P,'hz',-.5); },
+  duduk:(P)=>{ berdiri(P); P.y=-1.2; kedua(P,'hz',1.4); kedua(P,'k',-1.2); },
+  tolak:(P,t,p)=>{ P.dinding=-2.2; if (p<.35) { kedua(P,'k',-1.8); kedua(P,'hz',.5); } else P.x=(p-.35)*4; },
+  tepuk:(P,t)=>{ berdiri(P); kedua(P,'a',.3+ulang(t,2)); kedua(P,'z',-1.4); },
+  lompatTempat:(P,t)=>{ berdiri(P); P.y=ulang(t,1.5)*.9; },
+  angguk:(P,t)=>{ berdiri(P); P.head=ulang(t,2)*-.3; },
+  bebek:(P,t)=>{ const s=Math.sin(t*14); P.hz=[s*.35,-s*.35]; },
+  kuda:(P,t)=>{ const q=ulang(t,1.5); kedua(P,'k',-q*2); kedua(P,'hz',-q*.6); P.bz=q*.3; },
+  burung:(P,t)=>{ P.y=.5; const s=Math.sin(t*8); kedua(P,'a',1.5); P.z=[s*.9,s*.9]; },
+  katak:(P,t,p)=>{ const f=(t*.8)%1; G[f<.3?'tarik_k':f<.5?'putar':f<.75?'tendang':'rapat'](P,t,(f*4)%1); P.x=p*1.5; },
+  tarik_k:(P,t,p)=>{ kedua(P,'k',-1.8*Math.min(1,p*2)); kedua(P,'hz',.35); },
+  putar:(P)=>{ kedua(P,'k',-1.6); P.sp=.8; },
+  tendang:(P)=>{ P.sp=.85; },
+  rapat:()=>{},
+  lenganDepan:(P,t)=>{ P.x=Math.sin(t)*.3; },
+  lenganPaha:(P)=>{ kedua(P,'a',3.05); },
+  lenganBelakang:(P)=>{ kedua(P,'z',2.6); },
+  satuAtas:(P)=>{ P.a=[3,0]; P.z=[0,1.4]; },
+  napasTendang:(P,t)=>{ P.head=.45; P.sp=ulang(t,1.2)*.8; },
+  napasLuncur:(P,t,p)=>{ P.head=.45; P.x=p*1.5; },
+  tarikNapas:(P,t)=>{ const q=ulang(t,.8); kedua(P,'a',q*1.5); kedua(P,'z',-q*.8); P.head=q*.45; P.bz=q*.25; },
+  napasDiam:(P)=>{ P.head=.45; },
+  putarLengan:(P,t)=>{ kedua(P,'z',-(t*6)%6.28); },
+  dorong:(P,t)=>{ const f=(t*.8)%1; kedua(P,'a',f<.4?1.5*(1-f/.4):0); },
+  lipat:(P)=>{ kedua(P,'a',2.6); kedua(P,'z',.6); },
+  pinggul:(P)=>{ kedua(P,'a',3); },
+  gantian:(P,t)=>{ P.z=[-(t*5)%6.28, -(t*5+3.14)%6.28]; },
+  satu:(P,t)=>{ P.z=[0,-(t*5)%6.28]; },
+  acak:(P,t)=>{ P.a=[1.5+Math.sin(t*7),1+Math.sin(t*11)]; P.z=[Math.sin(t*9),Math.cos(t*5)]; },
+  serentak:(P,t)=>{ const q=ulang(t,1); kedua(P,'a',q*1.5); kedua(P,'z',-q*.7); },
+  tarik:(P)=>{ kedua(P,'a',1.5); kedua(P,'z',-.8); },
+  napas:(P)=>{ kedua(P,'a',.8); kedua(P,'z',-1.1); P.head=.45; P.bz=.25; },
+  luncur:(P,t,p)=>{ P.x=p*.8; },
+  hambatan:(P)=>{ kedua(P,'a',1.6); P.sp=.9; P.bz=.5; },
+  balik:(P,t,p)=>{ P.yaw=p*Math.PI; },
+  tendangTarik:(P,t)=>{ G.tarik(P); P.sp=ulang(t,1.2)*.85; },
+  tendangBuka:(P,t)=>{ kedua(P,'a',1.55); P.sp=ulang(t,1.2)*.85; },
+  tendangLurus:(P,t,p)=>{ G.katak(P,t,p); },
+  tendangPinggul:(P,t)=>{ G.pinggul(P); P.sp=ulang(t,1.2)*.85; },
+  satuTangan:(P,t,p)=>{ P.dinding=3.2; P.x=Math.min(1,p*1.6); P.a=[3,0]; },
+  sentuhKaki:(P,t,p)=>{ P.dinding=-3; P.x=-Math.min(1,p*1.6)*1.1; },
+  sentuhKepala:(P,t,p)=>{ P.dinding=2.6; P.x=Math.min(1,p*1.6)*1.0; kedua(P,'a',3); },
+  duaTangan:(P,t,p)=>{ P.dinding=3.2; P.x=Math.min(1,p*1.6); },
+  lancar:(P,t)=>{ const f=(t*.85)%1, q=puncak(f/.45), k=puncak((f-.4)/.4);
+    kedua(P,'a',q*1.5); kedua(P,'z',-q*.7); P.head=q*.4; P.bz=q*.2; P.sp=k*.8; kedua(P,'k',-puncak((f-.3)/.35)*1.6); },
+  tenggelam:(P,t,p)=>{ const s=Math.sin(t*12)*(1-p); P.y=-1.8*p*p; P.r=.6*puncak(p*.8)-.3*p; P.a=[1.5+s,1.5-s]; P.z=[s,-s]; P.hz=[s*.5,-s*.5]; P.head=.45*(1-p);
+    if (Math.random()<.4) semburan(1,0xffffff,posX+.8,P.y+.2,.6,1.6,0); }
+};
+
+// Gerakan tiap pilihan A-D, urut sesuai SOAL_CADANGAN ('+' = berurutan)
+const PILIHAN = [
+ 'lompat panas makan lari', 'dalam papan dangkal sendiri', 'hirupAtas hirupAir tahan selam', 'tahan embusAtas telan embusAir',
+ 'tegak lurus lengkung duduk', 'tolak tepuk lompatTempat angguk', 'bebek kuda katak burung',
+ 'tendang+tarik_k+rapat+putar rapat+tendang+putar+tarik_k putar+rapat+tarik_k+tendang tarik_k+putar+tendang+rapat',
+ 'lenganDepan lenganPaha lenganBelakang satuAtas', 'napasTendang napasLuncur tarikNapas napasDiam', 'putarLengan dorong lipat pinggul', 'gantian satu acak serentak',
+ 'tarik+napas+dorong+tendang+luncur tendang+luncur+napas+tarik+dorong napas+tendang+tarik+luncur+dorong luncur+tendang+dorong+napas+tarik',
+ 'hambatan luncur tegak balik', 'tendangTarik tendangBuka tendangLurus tendangPinggul', 'satuTangan sentuhKaki sentuhKepala duaTangan'];
+const GERAK = {};
+SOAL_CADANGAN.forEach((s,i) => PILIHAN[i].split(' ').forEach((g,j) => GERAK[s[1]+'|'+s[2+j]] = g));
+
+let lalu = 0, kini = datar(), lambat = 0, dinding;
 function animasi(ms){
   requestAnimationFrame(animasi);
-  const dt = Math.min(.05,(ms-lalu)/1000 || 0); lalu = ms; waktu += dt;
+  const asli = (ms-lalu)/1000 || 0, dt = Math.min(.05,asli); lalu = ms; waktu += dt;
+  // perangkat lambat: turunkan kualitas sekali
+  if (lambat >= 0 && asli < .5) { lambat = asli > .03 ? lambat+1 : Math.max(0,lambat-1); if (lambat > 45) { lambat = -1; renderer.setPixelRatio(1); renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); ukuran(); } }
   const p = air.geometry.attributes.position;
   for (let i=0;i<p.count;i++) p.setZ(i, Math.sin(p.getX(i)*.8+waktu*2)*.08 + Math.cos(p.getY(i)*1.3+waktu*1.6)*.07);
   p.needsUpdate = true;
 
-  if (aksi && waktu > aksi.sampai) aksi = null;
   posX += (targetX-posX)*Math.min(1,dt*1.3);
-  let y = .05 + Math.sin(waktu*2)*.05, tegak = 0;
-  pose(0,0);
-  if (mode === 'lobby') {
-    tegak = Math.PI/2; y = -.1 + Math.sin(waktu*2)*.12;
-    lengan.forEach(a => a.g.rotation.set(0, -a.s*2.6, 0));
-    lengan[1].g.rotation.y = -.7 + Math.sin(waktu*6)*.45; // melambai
-  } else if (aksi) {
-    const s = aksi.stage, t = waktu-aksi.mulai;
-    if (s === 1) {
-      tegak = Math.PI/2; const q = puncak(t/2.6);
-      y = -.1 - q*.9; kepala.position.y = .08 - q*.25;
-      if (Math.random() < .5) semburan(1,0xffffff, posX+.3, -.5, .6, 1.4, 0);
-    } else {
-      pose(s,t);
-      if (Math.random() < .5 && s !== 3) semburan(2,0xffffff, posX-1.8, .05, .8, 1.6, 5);
-      if (s === 4 && Math.random() < .5) semburan(1,0xffd23f, posX-.5, .5, 1.6, 2, 2);
-    }
-  } else if (mode === 'main' && soal[nomor] && soal[nomor][0] === 1) {
-    tegak = Math.PI/2; y = -.1;
-    lengan.forEach(a => a.g.rotation.y = -a.s*2.8);
-  }
-  renang.position.set(posX,y,0);
-  renang.rotation.z += (tegak-renang.rotation.z)*Math.min(1,dt*5);
+  const P = datar();
+  if (mode === 'lobby') { berdiri(P); P.a = [2.6, .7+Math.sin(waktu*6)*.45]; }
+  else if (aksi) {
+    const t = waktu-aksi.mulai, n = aksi.langkah.length, tiap = aksi.durasi/n;
+    const i = Math.min(n-1, Math.floor(t/tiap));
+    G[aksi.langkah[i]](P, t, Math.min(1,(t-i*tiap)/tiap));
+    if (aksi.langkah[0] !== 'tenggelam' && P.sp+Math.abs(P.a[0]) > .5 && P.r === 0 && Math.random() < .3) semburan(1,0xffffff,posX-1.6,.05,.8,1.5,5);
+    if (t >= aksi.durasi && !aksi.beres) { aksi.beres = true; if (aksi.akhir) aksi.akhir(); }
+  } else if (soal[nomor] && soal[nomor][0] === 1) berdiri(P);
+  P.y += Math.sin(waktu*2)*.05;
 
-  partikel = partikel.filter(q => {
+  // haluskan perpindahan antar pose
+  const h = 1-Math.exp(-dt*10);
+  for (const n in P) if (Array.isArray(P[n])) kini[n] = kini[n].map((v,i) => v+(P[n][i]-v)*h); else kini[n] = n === 'dinding' ? P[n] : kini[n]+(P[n]-kini[n])*h;
+  renang.position.set(posX+kini.x, kini.y, 0);
+  renang.rotation.set(0, kini.yaw, kini.r);
+  badan.rotation.z = kini.bz; badan.children[0].scale.y = kini.perut;
+  kepala.position.y = .08+kini.head; kepala.rotation.y = kini.hy;
+  lengan.forEach((a,i) => a.g.rotation.set(0, -a.s*kini.a[i], kini.z[i]));
+  kaki.forEach((k,i) => { k.g.rotation.set(0, k.s*kini.sp*.8, kini.hz[i]); k.l.rotation.set(0, -k.s*kini.sp*.5, kini.k[i]); });
+  dinding.visible = !!P.dinding; dinding.position.set(posX+P.dinding, -.2, 0);
+
+  for (const q of partikel) if (q.umur > 0) {
     q.umur -= dt; q.vy -= q.g*dt;
     q.m.position.x += q.vx*dt; q.m.position.y += q.vy*dt; q.m.position.z += q.vz*dt;
-    q.m.material.opacity = Math.max(0,q.umur);
-    if (q.umur > 0) return true;
-    scene.remove(q.m); q.m.geometry.dispose(); q.m.material.dispose(); return false;
-  });
-
+    q.m.material.opacity = Math.max(0,q.umur); q.m.visible = q.umur > 0;
+  }
   getar = Math.max(0,getar-dt);
   const g = () => (Math.random()-.5)*getar;
   if (mode === 'lobby') camera.position.set(posX+6+Math.sin(waktu*.3), 3.2, 7);
@@ -313,7 +392,8 @@ function tampilSoal(){
   $('hSkor').textContent = 'Skor ' + Math.round(benar/soal.length*100);
   $('hBar').style.width = (nomor/soal.length*100) + '%';
   $('tanya').textContent = (nomor+1) + '/' + soal.length + '. ' + s[1];
-  $('umpan').textContent = '';
+  $('umpan').textContent = ''; $('aksi').textContent = '';
+  $('panel').classList.remove('tonton'); aksi = null;
   $('opsi').replaceChildren(...['A','B','C','D'].map((h,i) => {
     const b = document.createElement('button');
     b.textContent = h + '. ' + s[2+i];
@@ -326,19 +406,36 @@ function jawab(tombol, huruf){
   const s = soal[nomor], tepat = huruf === s[6], semua = [...$('opsi').children];
   semua.forEach(b => b.disabled = true);
   semua['ABCD'.indexOf(s[6])].classList.add('benar');
-  if (tepat) {
-    benar++; targetX += (FINIS_X-MULAI_X-3)/soal.length;
-    aksi = {stage:s[0], mulai:waktu, sampai:waktu+2.8};
-    suara.benar();
-    if (s[0] === 1) suara.gelembung(); else suara.percik();
-  } else {
-    tombol.classList.add('salah'); suara.salah(); getar = .5;
-    document.body.classList.add('shake');
-    setTimeout(() => document.body.classList.remove('shake'), 500);
-  }
+  if (tepat) { benar++; suara.benar(); } else { tombol.classList.add('salah'); suara.klik(); }
   $('umpan').textContent = (tepat ? '✅ Benar! ' : '❌ Belum tepat. ') + s[7];
   $('hSkor').textContent = 'Skor ' + Math.round(benar/soal.length*100);
-  $('lanjut').classList.remove('hide');
+  $('umpan').textContent = '';
+  const hasil = $('umpan').dataset.teks = (tepat ? '✅ Benar! ' : '❌ Belum tepat. ') + s[7];
+  adegan(s, huruf, tepat, hasil);
+}
+
+function adegan(s, huruf, tepat, hasil){
+  const pilihan = s[2+'ABCD'.indexOf(huruf)];
+  const tuntas = () => { $('umpan').textContent = hasil; $('lanjut').classList.remove('hide'); };
+  if (!renderer) return tuntas();
+  // soal buatan guru yang tidak dikenal: gerakan bawaan sesuai stage
+  const langkah = (GERAK[s[1]+'|'+pilihan] || ['embusAir','katak','serentak','lancar'][s[0]-1]).split('+');
+  $('panel').classList.add('tonton');
+  $('aksi').textContent = 'Memperagakan: ' + pilihan;
+  const main = (l, durasi, akhir) => aksi = {langkah:l, durasi, akhir, mulai:waktu};
+  main(langkah, Math.max(3, langkah.length*.9), () => {
+    $('umpan').textContent = hasil;
+    if (tepat) {
+      targetX += (FINIS_X-MULAI_X-3)/soal.length; suara.percik();
+      if (s[0] === 1) suara.gelembung();
+      $('aksi').textContent = 'Renang lancar!';
+      main(['lancar'], 3, () => $('lanjut').classList.remove('hide'));
+    } else {
+      suara.salah(); suara.gelembung(); getar = .5;
+      $('aksi').textContent = 'Oh tidak, perenang tenggelam!';
+      main(['tenggelam'], 3, () => $('lanjut').classList.remove('hide'));
+    }
+  });
 }
 
 $('lanjut').onclick = () => {
@@ -346,7 +443,7 @@ $('lanjut').onclick = () => {
   if (nomor < soal.length) return tampilSoal();
   // berenang sampai menyentuh dinding finis
   $('panel').classList.add('hide'); $('hBar').style.width = '100%'; $('hStage').textContent = 'Menuju Finis';
-  targetX = FINIS_X; aksi = {stage:4, mulai:waktu, sampai:waktu+3.5}; suara.percik();
+  targetX = FINIS_X; aksi = {langkah:['lancar'], durasi:4, mulai:waktu}; suara.percik();
   setTimeout(selesai, 3500);
 };
 
