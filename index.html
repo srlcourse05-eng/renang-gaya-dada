@@ -28,21 +28,20 @@ footer{position:fixed;bottom:max(.3rem,env(safe-area-inset-bottom));width:100%;t
 .baris{display:flex;justify-content:space-between;gap:.5rem}
 .bar{height:.6rem;background:#cdeafd;border-radius:1rem;overflow:hidden;margin-top:.3rem}
 .bar i{display:block;height:100%;width:0;background:#ff9f1c}
-.soal{position:fixed;left:.5rem;right:.5rem;bottom:1.6rem;height:46%;overflow:auto;background:#fffe;border-radius:1.3rem;padding:.8rem;z-index:2;text-align:center}
+.soal{position:fixed;left:.5rem;right:.5rem;bottom:1.3rem;max-width:72rem;margin:auto;max-height:44%;overflow:auto;background:#fffe;border-radius:1rem;padding:.5rem .7rem;z-index:2;text-align:center}
 .tonton h2,.tonton .opsi{display:none}
 #aksi{font-size:.85rem;opacity:.75;margin-top:.3rem}
-.soal h2{font-size:1.1rem;margin-bottom:.6rem}
-.opsi{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;padding-bottom:.4rem}
-.opsi button{padding:.65rem;font-size:.95rem}
+.soal h2{font-size:.95rem;margin-bottom:.4rem}
+.opsi{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;padding-bottom:.3rem}
+.opsi button{padding:.45rem;font-size:.82rem}
 .opsi .benar{background:#22b573}
 .opsi .salah{background:#e5484d}
-#umpan{margin:.5rem 0;font-size:1rem}
-#lanjut{padding:.6rem 1.8rem;font-size:1rem}
-@media(max-width:420px){.opsi{grid-template-columns:1fr}.soal{height:52%}}
-/* layar lebar (PC, IFP, HP lanskap): kartu soal di kanan */
+#umpan{font-size:.85rem}
+#umpan:not(:empty){margin:.25rem 0}
+#lanjut{padding:.35rem 1.6rem;font-size:.9rem;margin-bottom:.3rem}
 @media(orientation:landscape){
- .soal{left:auto;width:38%;height:auto;top:8.6rem;display:flex;flex-direction:column;justify-content:safe center}
- .opsi{grid-template-columns:1fr}
+ .opsi{grid-template-columns:repeat(4,1fr)}
+ .hud{top:.5rem;left:13rem;right:7.5rem}
 }
 @media(orientation:landscape) and (max-height:500px){html{font-size:12px}}
 </style>
@@ -112,13 +111,27 @@ class SoundManager {
     if (this.ctx) return this.ctx.resume();
     const A = window.AudioContext || window.webkitAudioContext;
     if (!A) return;
-    this.ctx = new A();
-    this.master = this.ctx.createGain();
-    this.master.gain.value = this.mute ? 0 : 1;
-    this.master.connect(this.ctx.destination);
-    let i = 0;
-    const lagu = [523,659,784,659,587,698,880,698,523,659,784,1047,988,784,587,0];
-    setInterval(() => { const f = lagu[i++ % lagu.length]; if (f && !document.hidden) this.nada(f,.25,0,'triangle',.05); }, 300);
+    const c = this.ctx = new A({latencyHint:'interactive'});
+    this.master = c.createGain(); this.master.gain.value = this.mute ? 0 : 1; this.master.connect(c.destination);
+    // derau percikan dibuat sekali saja
+    this.derau = c.createBuffer(1, c.sampleRate*.6, c.sampleRate);
+    const d = this.derau.getChannelData(0);
+    for (let i=0;i<d.length;i++) d[i] = (Math.random()*2-1)*(1-i/d.length);
+    // musik latar: dijadwalkan lebih awal agar tidak tersendat saat grafis sibuk
+    const lagu = [523,0,659,784,880,784,659,0, 698,0,880,1047,988,880,784,0, 659,784,1047,0,988,784,659,587, 698,659,587,659,523,0,523,0];
+    const bas = [131,175,110,196];
+    let i = 0, waktu = c.currentTime;
+    setInterval(() => {
+      if (document.hidden) return;
+      if (waktu < c.currentTime) waktu = c.currentTime;
+      while (waktu < c.currentTime+.8) {
+        const n = i%32, t = waktu-c.currentTime;
+        if (lagu[n]) this.nada(lagu[n],.24,t,'triangle',.09);
+        if (n%2 === 0) this.nada(bas[n>>3]*(n%4 ? 1.5 : 1),.22,t,'sine',.14);
+        if (n%4 === 2) this.nada(2400,.03,t,'square',.015);
+        i++; waktu += .22;
+      }
+    }, 120);
   }
   toggle(){ this.mute = !this.mute; if (this.master) this.master.gain.value = this.mute ? 0 : 1; }
   nada(f, lama, tunda=0, tipe='sine', vol=.2, akhir){
@@ -135,10 +148,8 @@ class SoundManager {
   gelembung(){ for (let i=0;i<8;i++) this.nada(300+Math.random()*300,.12,i*.18,'sine',.15,1200); }
   percik(){
     if (!this.ctx) return;
-    const c = this.ctx, b = c.createBuffer(1, c.sampleRate*.6, c.sampleRate), d = b.getChannelData(0);
-    for (let i=0;i<d.length;i++) d[i] = (Math.random()*2-1) * (1-i/d.length);
-    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-    s.buffer = b; f.type = 'bandpass'; f.frequency.value = 1100; g.gain.value = .35;
+    const s = this.ctx.createBufferSource(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+    s.buffer = this.derau; f.type = 'bandpass'; f.frequency.value = 1100; g.gain.value = .35;
     s.connect(f); f.connect(g); g.connect(this.master); s.start();
   }
 }
@@ -216,7 +227,7 @@ function ukuran(){
   if (mode === 'main' && !$('panel').classList.contains('hide')) {
     atas = $('hud').getBoundingClientRect().bottom;
     const k = $('panel').getBoundingClientRect();
-    if (innerWidth > innerHeight) w = k.left; else t = k.top;
+    t = k.top - 4;
   }
   const tinggi = Math.max(120, t-atas);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5, Math.sqrt(anggaran/(w*tinggi))));
@@ -322,6 +333,27 @@ const PILIHAN = [
 const GERAK = {};
 SOAL_CADANGAN.forEach((s,i) => PILIHAN[i].split(' ').forEach((g,j) => GERAK[s[1]+'|'+s[2+j]] = g));
 
+// Soal tambahan: [..., kunci, pembahasan, gerakan A-D]
+const TAMBAHAN = [
+ [1,'Jika kaki kram saat di kolam, kamu sebaiknya ...','Menyelam lebih dalam','Menepi dan meminta bantuan','Berenang makin cepat','Diam sendirian di tengah','B','Segera menepi dan beri tahu guru.','selam dangkal lancar sendiri'],
+ [1,'Sikap yang aman di tepi kolam yaitu ...','Berlari mengejar teman','Mendorong teman','Berjalan hati-hati','Melompat tanpa melihat','C','Lantai tepi kolam licin.','lari acak dangkal lompat'],
+ [1,'Latihan napas pemula dilakukan dengan ...','Meniup gelembung di air','Menahan napas lama','Menelan air','Menyelam ke dasar','A','Meniup gelembung melatih membuang napas.','embusAir tahan telan selam'],
+ [1,'Sebelum berenang di tempat baru, periksa dulu ...','Warna handuk','Bekal makanan','Model kacamata','Kedalaman kolam','D','Kedalaman menentukan keamanan.','tepuk makan angguk dalam'],
+ [2,'Saat meluncur, posisi kedua lengan ...','Di samping paha','Lurus ke depan','Menyilang di punggung','Berputar','B','Lengan lurus membuat luncuran jauh.','lenganPaha lurus lenganBelakang putarLengan'],
+ [2,'Saat menendang, telapak kaki sebaiknya ...','Mengarah keluar','Saling menyilang','Menghadap ke atas air saja','Diam rapat','A','Telapak kaki mendorong air ke belakang.','katak acak bebek rapat'],
+ [2,'Setelah kaki menendang, kedua kaki ...','Tetap terbuka','Ditekuk terus','Dirapatkan dan diluruskan','Dipakai berdiri','C','Kaki rapat mengurangi hambatan.','hambatan tarik_k luncur tegak'],
+ [2,'Meluncur dilatih agar tubuh ...','Cepat tenggelam','Selalu tegak','Berputar','Terbiasa mengapung dan seimbang','D','Meluncur melatih keseimbangan di air.','selam tegak balik luncur'],
+ [3,'Saat menarik lengan, telapak tangan ...','Mendorong air','Mengepal di dada terus','Menepuk permukaan','Diam di pinggul','A','Telapak tangan menangkap dan menarik air.','serentak lipat tepuk pinggul'],
+ [3,'Kepala terangkat saat ...','Lengan diluruskan','Lengan menarik air','Meluncur','Menendang','B','Saat menarik, dada dan kepala naik.','dorong tarikNapas luncur tendang'],
+ [3,'Setelah menghirup napas, wajah ...','Terus di atas air','Menoleh ke belakang','Masuk kembali ke air','Mendongak tinggi','C','Wajah kembali masuk agar tubuh datar.','napasDiam balik embusAir lengkung'],
+ [3,'Tarikan lengan sebaiknya tidak melewati ...','Kepala','Telinga','Hidung','Garis dada atau bahu','D','Tarikan terlalu jauh memperlambat.','tarik napas dorong serentak'],
+ [4,'Setelah menendang, tubuh sebaiknya ...','Meluncur sebentar','Berdiri','Berbalik','Melipat lutut lagi','A','Manfaatkan dorongan dengan meluncur.','luncur tegak balik tarik_k'],
+ [4,'Napas diambil pada gaya dada ...','Saat meluncur','Satu kali tiap siklus gerak','Hanya di finis','Di dalam air','B','Satu siklus, satu kali napas.','napasLuncur tarikNapas napasDiam hirupAir'],
+ [4,'Koordinasi yang baik membuat renang ...','Cepat lelah','Tidak seimbang','Efisien dan lancar','Berhenti','C','Gerak berurutan menghemat tenaga.','acak hambatan lancar rapat'],
+ [4,'Saat mendekati dinding finis, perenang ...','Berbalik arah','Berdiri di tengah','Berganti gaya bebas','Tetap berenang sampai tangan menyentuh','D','Selesaikan sampai dinding tersentuh.','balik tegak gantian duaTangan']
+];
+TAMBAHAN.forEach(s => s[8].split(' ').forEach((g,j) => GERAK[s[1]+'|'+s[2+j]] = g));
+
 let lalu = 0, kini = datar(), lambat = 0, dinding, papan, anggaran = 1.1e6, rata = 16;
 function animasi(ms){
   requestAnimationFrame(animasi);
@@ -376,7 +408,7 @@ function animasi(ms){
   const g = () => (Math.random()-.5)*getar;
   if (mode === 'lobby') { camera.position.set(posX+6+Math.sin(waktu*.3), 3.2, 7); camera.lookAt(posX,0,0); }
   else {
-    const jarak = Math.max(7, 9/camera.aspect), x = posX+kini.x+g(), y = kini.y*.8+g();
+    const jarak = Math.max(6, 7.5/camera.aspect), x = posX+kini.x+g(), y = kini.y*.8+g();
     camera.position.set(x-jarak*.22, y+jarak*.36, jarak*.91);
     camera.lookAt(x, y, 0);
   }
@@ -385,18 +417,41 @@ function animasi(ms){
 
 /* ---------- PERMAINAN ---------- */
 let soal = SOAL_CADANGAN, nomor = 0, benar = 0, nama = '', idMain = '';
+const bank = new Map();
+const masukBank = s => bank.set(s[1], s.slice(0,8));
+SOAL_CADANGAN.concat(TAMBAHAN).forEach(masukBank);
 
-// Ambil soal dari Sheets; jika gagal pakai cadangan
-if (GAS_API_URL) fetch(GAS_API_URL).then(r => r.json()).then(j => {
-  const d = (j.data || []).filter(s => s[1] && 'ABCD'.includes(s[6]) && s[6].length === 1 && s[0]>=1 && s[0]<=4);
-  if (mode === 'lobby' && [1,2,3,4].every(n => d.some(s => s[0] === n))) soal = d.sort((a,b) => a[0]-b[0]);
-}).catch(() => {});
+// Soal dari Sheets digabung ke bank (teks sama = diganti versi Sheets)
+if (GAS_API_URL) fetch(GAS_API_URL).then(r => r.json()).then(j =>
+  (j.data || []).filter(s => s[1] && ['A','B','C','D'].includes(s[6]) && s[0]>=1 && s[0]<=4).forEach(masukBank)
+).catch(() => {});
+
+function kocok(a){
+  for (let i=a.length-1;i>0;i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; }
+  return a;
+}
+const acakOpsi = s => {
+  const o = kocok([0,1,2,3]);
+  return [s[0], s[1], ...o.map(i => s[2+i]), 'ABCD'[o.indexOf('ABCD'.indexOf(s[6]))], s[7]];
+};
+// Soal pertama & terakhir tetap; lainnya acak, utamakan yang tidak muncul di permainan lalu
+function susunSoal(){
+  const awal = SOAL_CADANGAN[0][1], akhir = SOAL_CADANGAN[15][1];
+  let lalu = [];
+  try { lalu = JSON.parse(localStorage.getItem('soalLalu')) || []; } catch {}
+  const tengah = [1,2,3,4].flatMap(n => {
+    const pool = [...bank.values()].filter(s => s[0] === n && s[1] !== awal && s[1] !== akhir);
+    return kocok(pool.filter(s => !lalu.includes(s[1]))).concat(kocok(pool.filter(s => lalu.includes(s[1])))).slice(0, n === 1 || n === 4 ? 3 : 4);
+  });
+  try { localStorage.setItem('soalLalu', JSON.stringify(tengah.map(s => s[1]))); } catch {}
+  return [bank.get(awal), ...tengah.map(acakOpsi), bank.get(akhir)];
+}
 
 function mulai(){
   nama = $('nama').value.trim();
   if (!nama) { $('info').textContent = 'Isi namamu dulu, ya!'; return $('nama').focus(); }
   suara.mulai(); suara.klik();
-  nomor = benar = 0; idMain = Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+  soal = susunSoal(); nomor = benar = 0; idMain = Date.now().toString(36) + Math.random().toString(36).slice(2,8);
   mode = 'main'; posX = targetX = MULAI_X; aksi = null;
   $('lobby').classList.add('hide'); $('hasil').classList.add('hide');
   $('hud').classList.remove('hide'); $('hNama').textContent = '🏊 ' + nama;
@@ -415,6 +470,7 @@ function tampilSoal(){
   $('opsi').replaceChildren(...['A','B','C','D'].map((h,i) => {
     const b = document.createElement('button');
     b.textContent = h + '. ' + s[2+i];
+    b.onpointerdown = () => suara.klik();
     b.onclick = () => jawab(b,h);
     return b;
   }));
@@ -425,7 +481,7 @@ function jawab(tombol, huruf){
   const s = soal[nomor], tepat = huruf === s[6], semua = [...$('opsi').children];
   semua.forEach(b => b.disabled = true);
   semua['ABCD'.indexOf(s[6])].classList.add('benar');
-  if (tepat) { benar++; suara.benar(); } else { tombol.classList.add('salah'); suara.klik(); }
+  if (tepat) { benar++; suara.benar(); } else { tombol.classList.add('salah'); suara.salah(); }
   $('umpan').textContent = (tepat ? '✅ Benar! ' : '❌ Belum tepat. ') + s[7];
   $('hSkor').textContent = 'Skor ' + Math.round(benar/soal.length*100);
   $('umpan').textContent = '';
@@ -450,7 +506,7 @@ function adegan(s, huruf, tepat, hasil){
       $('aksi').textContent = 'Renang lancar!';
       main(['lancar'], 3, () => $('lanjut').classList.remove('hide'));
     } else {
-      suara.salah(); suara.gelembung(); getar = .5;
+      suara.gelembung(); getar = .5;
       $('aksi').textContent = 'Oh tidak, perenang tenggelam!';
       main(['tenggelam'], 3, () => $('lanjut').classList.remove('hide'));
     }
@@ -492,6 +548,8 @@ async function kirim(skor){
   }
 }
 
+addEventListener('pointerdown', () => suara.mulai(), {once:true});
+new ResizeObserver(() => ukuran()).observe($('panel'));
 $('bMulai').onclick = mulai;
 $('bLagi').onclick = mulai;
 $('nama').onkeydown = e => { if (e.key === 'Enter') mulai(); };
