@@ -44,6 +44,12 @@ footer{position:fixed;bottom:max(.3rem,env(safe-area-inset-bottom));width:100%;t
  .hud{top:.5rem;left:13rem;right:7.5rem}
 }
 @media(orientation:landscape) and (max-height:500px){html{font-size:12px}}
+#hasil{padding:4.5rem .5rem 1.3rem;pointer-events:none}
+#hasil .kartu{margin:auto auto 0;width:min(42rem,100%);padding:.6rem .8rem;border-radius:1rem;pointer-events:auto}
+#hasil h1,#hasil h2{font-size:1.05rem;margin:0}
+#rSkor{font-size:2rem;font-weight:700;line-height:1.1}
+#rMotivasi{font-weight:600;margin:.3rem 0}
+#hasil .besar{padding:.45rem;font-size:1rem}
 </style>
 </head>
 <body>
@@ -55,6 +61,7 @@ footer{position:fixed;bottom:max(.3rem,env(safe-area-inset-bottom));width:100%;t
   <div><button class="ikon" id="bFull" aria-label="Layar penuh">⛶</button><button class="ikon" id="bMute" aria-label="Suara">🔊</button></div>
 </div>
 
+<div class="layar" id="pembuka" style="z-index:4;background:#0a67a8cc"><div class="kartu"><h1>PETUALANGAN RENANG GAYA DADA</h1><button class="besar" id="bMasuk">🔊 KETUK UNTUK MASUK</button></div></div>
 <div class="layar" id="lobby"><div class="kartu">
   <h1>PETUALANGAN RENANG GAYA DADA</h1>
   <input id="nama" maxlength="50" placeholder="Nama Siswa" autocomplete="off">
@@ -71,9 +78,9 @@ footer{position:fixed;bottom:max(.3rem,env(safe-area-inset-bottom));width:100%;t
   <p id="aksi"></p><p id="umpan"></p><button id="lanjut" class="hide">Lanjut ➜</button>
 </div>
 <div class="layar hide" id="hasil"><div class="kartu">
-  <h1>🏁 FINIS!</h1><h2 id="rNama"></h2>
-  <p style="font-size:56px;font-weight:700" id="rSkor"></p><p id="rInfo"></p>
-  <p id="rKirim" style="margin:10px 0"></p>
+  <h1>🏁 FINIS! <span id="rNama"></span></h1>
+  <p id="rSkor"></p><p id="rInfo"></p><p id="rMotivasi"></p>
+  <p id="rKirim" style="font-size:.8rem;margin-bottom:.4rem"></p>
   <button class="hide" id="bUlang" style="padding:8px 18px;margin-bottom:14px">Kirim ulang</button>
   <button class="besar" id="bLagi">MAIN LAGI</button>
 </div></div>
@@ -108,7 +115,7 @@ const $ = id => document.getElementById(id);
 class SoundManager {
   constructor(){ this.mute = false; this.ctx = null; }
   mulai(){
-    if (this.ctx) return this.ctx.resume();
+    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume(); return; }
     const A = window.AudioContext || window.webkitAudioContext;
     if (!A) return;
     const c = this.ctx = new A({latencyHint:'interactive'});
@@ -117,21 +124,19 @@ class SoundManager {
     this.derau = c.createBuffer(1, c.sampleRate*.6, c.sampleRate);
     const d = this.derau.getChannelData(0);
     for (let i=0;i<d.length;i++) d[i] = (Math.random()*2-1)*(1-i/d.length);
-    // musik latar: dijadwalkan lebih awal agar tidak tersendat saat grafis sibuk
+    // musik latar dirender sekali menjadi loop, sehingga tidak tersendat saat grafis sibuk
     const lagu = [523,0,659,784,880,784,659,0, 698,0,880,1047,988,880,784,0, 659,784,1047,0,988,784,659,587, 698,659,587,659,523,0,523,0];
-    const bas = [131,175,110,196];
-    let i = 0, waktu = c.currentTime;
-    setInterval(() => {
-      if (document.hidden) return;
-      if (waktu < c.currentTime) waktu = c.currentTime;
-      while (waktu < c.currentTime+.8) {
-        const n = i%32, t = waktu-c.currentTime;
-        if (lagu[n]) this.nada(lagu[n],.24,t,'triangle',.09);
-        if (n%2 === 0) this.nada(bas[n>>3]*(n%4 ? 1.5 : 1),.22,t,'sine',.14);
-        if (n%4 === 2) this.nada(2400,.03,t,'square',.015);
-        i++; waktu += .22;
-      }
-    }, 120);
+    const bas = [131,175,110,196], r = c.sampleRate, ketuk = .22;
+    const loop = c.createBuffer(1, Math.round(r*ketuk*32), r), x = loop.getChannelData(0);
+    const isi = (n,f,vol) => {
+      const a = Math.round(n*ketuk*r), pj = Math.round(ketuk*r);
+      for (let i=0;i<pj;i++) x[a+i] += Math.sin(6.2832*f*i/r)*vol*Math.min(1,i/200)*(1-i/pj);
+    };
+    lagu.forEach((f,n) => { if (f) isi(n,f,.13); if (n%2 === 0) isi(n, bas[n>>3]*(n%4 ? 1.5 : 1), .15); });
+    const musik = c.createBufferSource(); musik.buffer = loop; musik.loop = true; musik.connect(this.master); musik.start();
+    // nada nyaris senyap agar speaker TV/IFP (HDMI) tidak "tidur" lalu telat bunyi
+    const jaga = c.createOscillator(), g = c.createGain(); g.gain.value = .0005; jaga.frequency.value = 30; jaga.connect(g); g.connect(this.master); jaga.start();
+    c.resume();
   }
   toggle(){ this.mute = !this.mute; if (this.master) this.master.gain.value = this.mute ? 0 : 1; }
   nada(f, lama, tunda=0, tipe='sine', vol=.2, akhir){
@@ -240,8 +245,9 @@ function ukuran(){
   const berubah = kunci !== ukuranLama;
   if (berubah) { ukuranLama = kunci; renderer.setPixelRatio(pr); renderer.setSize(w,t); }
   // ruang bebas di antara indikator dan kartu soal
-  tuju = mode === 'main' && !$('panel').classList.contains('hide')
-    ? [$('hud').getBoundingClientRect().bottom, $('panel').getBoundingClientRect().top] : [0,t];
+  const kartu = !$('panel').classList.contains('hide') ? $('panel') : !$('hasil').classList.contains('hide') ? $('hasil').firstElementChild : null;
+  const atas = $('hud').classList.contains('hide') ? $('bFull').getBoundingClientRect().bottom : $('hud').getBoundingClientRect().bottom;
+  tuju = mode === 'main' && kartu ? [atas, kartu.getBoundingClientRect().top] : [0,t];
   if (berubah) { area = tuju.slice(); proyeksi(); renderer.render(scene,camera); }
 }
 // geser pusat pandangan ke ruang bebas secara halus
@@ -267,7 +273,7 @@ function semburan(n, warna, x, y, sebar, naik, gravitasi){
 }
 
 const puncak = p => Math.sin(Math.PI*Math.min(1,Math.max(0,p)));
-const datar = () => ({r:0,y:.05,x:0,a:[0,0],z:[0,0],sp:0,hz:[0,0],k:[0,0],head:0,hy:0,bz:0,yaw:0,perut:1,dinding:0,darat:0,roll:0,teman:0,benda:0});
+const datar = () => ({r:0,y:.05,x:0,a:[0,0],z:[0,0],sp:0,hz:[0,0],k:[0,0],head:0,hy:0,bz:0,yaw:0,perut:1,dinding:0,darat:0,roll:0,teman:0,benda:0,tunduk:0});
 const berdiri = P => Object.assign(P,{r:Math.PI/2, y:-.1, a:[2.8,2.8]});
 const kedua = (P,n,v) => P[n] = [v,v];
 const ulang = (t,c=1) => puncak((t*c)%1);
@@ -373,6 +379,8 @@ const TAMBAHAN = [
 TAMBAHAN.forEach(s => s[8].split(' ').forEach((g,j) => GERAK[s[1]+'|'+s[2+j]] = g));
 
 // mengapung tegak: kepala di atas air, tangan mengayuh, kaki bergerak
+// berdiri di dek finis, menghadap penonton
+const diDek = P => { berdiri(P); P.y = 2.45; P.x = 4.5; P.yaw = -1.35; };
 function apung(P,t){
   Object.assign(P,{r:1.28, y:-.42+Math.sin(t*2.6)*.05, yaw:-.55, sp:.35});
   P.a = [1.7+Math.sin(t*3)*.35, 1.7+Math.sin(t*3)*.35];
@@ -392,6 +400,13 @@ const barang = nama => (P,t)=>{ tepi(P,t); P.benda=nama; P.yaw=-.7; P.a=[1.9,1.9
 const batas = sudut => (P,t)=>{ const q=ulang(t,.8); kedua(P,'a',q*sudut); kedua(P,'z',-q*.7); P.head=.3*q; };
 
 Object.assign(G,{
+  naik:(P,t,p)=>{ const atas = Math.min(1,p/.55), maju = Math.min(1,Math.max(0,(p-.35)/.65));
+    P.r = Math.PI/2*atas; P.y = 2.45*atas; P.x = maju*4.5;
+    kedua(P,'a', p<.6 ? .2 : 2.8); kedua(P,'z', p<.6 ? -.9 : 0); const q = puncak((p-.3)/.6); P.hz = [q*1.3,q*.3]; P.k = [-q*1.5,-q*.4]; },
+  gembira:(P,t)=>{ diDek(P); const q = Math.abs(Math.sin(t*5)); P.y += q*1.1; P.a = [.5+Math.sin(t*10)*.3, .5-Math.sin(t*10)*.3]; kedua(P,'k',-(1-q)*.6); kedua(P,'hz',(1-q)*.35);
+    if (Math.random()<.5) semburan(2, [0xffd23f,0xff5a5f,0x22b573][Math.floor(Math.random()*3)], posX+4.5, 4.6, 2.5, 1.5, 3); },
+  aplaus:(P,t)=>{ diDek(P); const q = Math.abs(Math.sin(t*7)); kedua(P,'a',.15+q*.55); kedua(P,'z',-1.5); P.head = Math.sin(t*3.5)*.04; },
+  murung:(P,t)=>{ diDek(P); P.bz = -.28; P.tunduk = .65; kedua(P,'a',3.05); P.hy = Math.sin(t*1.5)*.3; kedua(P,'k',-.25); kedua(P,'hz',.15); P.y -= .08; },
   terjun:(P,t,p)=>{
     berdiri(P); const s = Math.min(1,Math.max(0,(p-.25)/.65));
     if (p < .25) { const q = p/.25; kedua(P,'k',-q); kedua(P,'hz',q*.6); }
@@ -473,12 +488,13 @@ function animasi(ms){
     G[aksi.langkah[i]](P, t, Math.min(1,(t-i*tiap)/tiap));
     if (aksi.langkah[0] !== 'tenggelam' && P.sp+Math.abs(P.a[0]) > .5 && P.r === 0 && Math.random() < .3) semburan(1,0xffffff,posX-1.6,.05,.8,1.5,5);
     if (t >= aksi.durasi && !aksi.beres) { aksi.beres = true; if (aksi.akhir) aksi.akhir(); }
-  } else if (nomor === 0) santai(P,waktu);
+  } else if (nomor === 0 && !diAir) santai(P,waktu);
   else apung(P,waktu);
   const lompat = aksi && /^lompat(Buta)?$/.test(aksi.langkah[0]);
   P.y += 2.55*P.darat; P.x -= P.darat;
   if (papan) { papan.visible = !!(mode === 'main' && (P.darat > 0 || lompat)); papan.scale.x = 2; papan.position.x = posX-.4;
-    if (mode === 'main' && nomor === 0) { papan.visible = true; papan.position.x = MULAI_X-3.3; } }
+    if (mode === 'main' && nomor === 0) { papan.visible = true; papan.position.x = MULAI_X-3.3; }
+    if (finis) { papan.visible = true; papan.position.x = FINIS_X+4.8; } }
 
   // haluskan perpindahan antar pose
   const h = 1-Math.exp(-dt*10);
@@ -486,7 +502,7 @@ function animasi(ms){
   renang.position.set(posX+kini.x, kini.y, 0);
   renang.rotation.set(0, kini.yaw, kini.r); badan.rotation.x = kini.roll;
   badan.rotation.z = kini.bz; badan.children[0].scale.y = kini.perut;
-  kepala.position.y = .08+kini.head; kepala.rotation.set(0, kini.hy, -Math.max(0,kini.r), 'ZYX');
+  kepala.position.y = .08+kini.head; kepala.rotation.set(0, kini.hy, -Math.max(0,kini.r)-kini.tunduk, 'ZYX');
   lengan.forEach((a,i) => a.g.rotation.set(0, -a.s*kini.a[i], kini.z[i]));
   kaki.forEach((k,i) => { k.g.rotation.set(0, k.s*kini.sp*.8, kini.hz[i]); k.l.rotation.set(0, -k.s*kini.sp*.5, kini.k[i]); });
   dinding.visible = !!P.dinding; dinding.position.set(posX+P.dinding, -.2, 0);
@@ -513,7 +529,7 @@ function animasi(ms){
 }
 
 /* ---------- PERMAINAN ---------- */
-let soal = SOAL_CADANGAN, nomor = 0, benar = 0, nama = '', idMain = '';
+let soal = SOAL_CADANGAN, nomor = 0, benar = 0, nama = '', idMain = '', diAir = false, finis = false;
 const bank = new Map();
 const masukBank = s => bank.set(s[1], s.slice(0,8));
 SOAL_CADANGAN.concat(TAMBAHAN).forEach(masukBank);
@@ -548,7 +564,7 @@ function mulai(){
   nama = $('nama').value.trim();
   if (!nama) { $('info').textContent = 'Isi namamu dulu, ya!'; return $('nama').focus(); }
   suara.mulai(); suara.klik();
-  soal = susunSoal(); nomor = benar = 0; idMain = Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+  soal = susunSoal(); nomor = benar = 0; diAir = finis = false; kini = datar(); idMain = Date.now().toString(36) + Math.random().toString(36).slice(2,8);
   mode = 'main'; posX = targetX = MULAI_X; aksi = null;
   $('lobby').classList.add('hide'); $('hasil').classList.add('hide');
   $('hud').classList.remove('hide'); $('hNama').textContent = '🏊 ' + nama;
@@ -611,7 +627,7 @@ function adegan(s, huruf, tepat, hasil){
     };
     if (nomor !== 0) return lanjutan();
     // soal pertama: perenang terjun dulu ke kolam
-    const mendarat = () => { posX += 4; targetX = posX; kini.x -= 4; suara.percik(); lanjutan(); };
+    const mendarat = () => { diAir = true; posX += 4; targetX = posX; kini.x -= 4; suara.percik(); lanjutan(); };
     if (langkah[0] === 'lompat') return mendarat();
     $('aksi').textContent = 'Melompat ke kolam!';
     main(['terjun'], 1.8, mendarat);
@@ -621,19 +637,32 @@ function adegan(s, huruf, tepat, hasil){
 $('lanjut').onclick = () => {
   suara.klik(); nomor++;
   if (nomor < soal.length) return tampilSoal();
-  // berenang sampai menyentuh dinding finis
-  $('panel').classList.add('hide'); ukuran(); $('hBar').style.width = '100%'; $('hStage').textContent = 'Menuju Finis';
-  targetX = FINIS_X; aksi = {langkah:['lancar'], durasi:4, mulai:waktu}; suara.percik();
-  setTimeout(selesai, 3500);
+  // berenang ke seberang, naik ke dek, lalu bereaksi sesuai nilai
+  $('panel').classList.add('hide'); $('hBar').style.width = '100%'; $('hStage').textContent = 'Menuju Finis'; ukuran();
+  if (!renderer) return selesai();
+  const skor = Math.round(benar/soal.length*100), id = idMain;
+  const reaksi = skor > 80 ? 'gembira' : skor >= 60 ? 'aplaus' : 'murung';
+  targetX = FINIS_X; suara.percik();
+  aksi = {langkah:['lancar'], durasi:4.5, mulai:waktu, akhir:() => {
+    finis = true; suara.percik();
+    aksi = {langkah:['naik'], durasi:2.6, mulai:waktu, akhir:() => {
+      aksi = {langkah:[reaksi], durasi:3, mulai:waktu};
+      if (id === idMain) selesai();
+    }};
+  }};
 };
 
 function selesai(){
   const skor = Math.round(benar/soal.length*100);
   const predikat = skor>=86 ? 'Sangat Baik' : skor>=71 ? 'Baik' : skor>=56 ? 'Cukup' : 'Perlu Latihan';
   $('hud').classList.add('hide'); $('hasil').classList.remove('hide');
+  $('rMotivasi').textContent = skor > 80 ? '🎉 Luar biasa! Kamu perenang hebat. Pertahankan semangatmu!'
+    : skor >= 60 ? '👏 Bagus! Sedikit latihan lagi, kamu pasti makin hebat.'
+    : '💪 Jangan sedih, setiap perenang hebat juga pernah belajar. Coba lagi, kamu pasti bisa!';
   $('rNama').textContent = nama; $('rSkor').textContent = skor;
   $('rInfo').textContent = `Benar ${benar} dari ${soal.length} soal • ${predikat}`;
-  suara.benar(); kirim(skor);
+  if (skor >= 60) suara.benar(); else suara.salah();
+  ukuran(); kirim(skor);
 }
 
 async function kirim(skor){
@@ -653,8 +682,10 @@ async function kirim(skor){
   }
 }
 
-addEventListener('pointerdown', () => suara.mulai(), {once:true});
-new ResizeObserver(() => ukuran()).observe($('panel'));
+['pointerdown','pointerup','touchend','click','keydown'].forEach(e => addEventListener(e, () => suara.mulai(), true));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && suara.ctx) suara.ctx.resume(); });
+$('bMasuk').onclick = () => { suara.mulai(); suara.klik(); $('pembuka').classList.add('hide'); };
+[$('panel'), $('hasil').firstElementChild].forEach(el => new ResizeObserver(() => ukuran()).observe(el));
 $('bMulai').onclick = mulai;
 $('bLagi').onclick = mulai;
 $('nama').onkeydown = e => { if (e.key === 'Enter') mulai(); };
