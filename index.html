@@ -7,46 +7,50 @@
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Fredoka,system-ui,sans-serif}
-html,body{height:100%;overflow:hidden;background:#7ed6ff;color:#08395c}
-canvas{position:fixed;inset:0;display:block}
+html{font-size:clamp(14px,min(1.1vw,2vh) + 4px,32px)}
+@media(orientation:portrait){html{font-size:clamp(13px,3.6vw,28px)}}
+html,body{height:100%;overflow:hidden;background:#9fe3ff;color:#08395c}
+canvas{position:fixed;left:0;top:0;display:block}
 .hide{display:none!important}
-.shake{animation:sh .45s}
-@keyframes sh{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
-.top{position:fixed;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;z-index:3}
-.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:20px;background:#fffc;padding:5px 14px 5px 6px;border-radius:40px}
-button{cursor:pointer;border:0;border-radius:16px;font-weight:600;color:#fff;background:#1598e8;box-shadow:0 6px 0 #0a67a8;transition:.08s}
-button:active:not(:disabled){transform:translateY(5px);box-shadow:0 1px 0 #0a67a8}
-.ikon{width:44px;height:44px;font-size:20px;margin-left:8px}
-.layar{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:74px 14px 44px;z-index:2;overflow:auto}
-.kartu{margin:auto;width:min(440px,100%);background:#ffffffc4;border:2px solid #fff;border-radius:26px;padding:20px;text-align:center;box-shadow:0 14px 40px #0453}
-h1{font-size:clamp(24px,6vw,34px);line-height:1.1;margin-bottom:14px}
-input{width:100%;padding:13px;border-radius:14px;border:3px solid #7cc8f5;font-size:18px;text-align:center;margin-bottom:14px}
-.besar{width:100%;padding:14px;font-size:21px;background:#ff9f1c;box-shadow:0 6px 0 #c46f00}
-footer{position:fixed;bottom:max(8px,env(safe-area-inset-bottom));width:100%;text-align:center;font-size:13px;font-weight:600;z-index:3;text-shadow:0 0 6px #fff}
-.hud{position:fixed;top:66px;left:12px;right:12px;max-width:640px;margin:auto;background:#fffd;border-radius:18px;padding:8px 14px;z-index:2;font-weight:600;font-size:14px}
-.baris{display:flex;justify-content:space-between;gap:8px}
-.bar{height:10px;background:#cdeafd;border-radius:9px;overflow:hidden;margin-top:5px}
-.bar i{display:block;height:100%;width:0;background:#ff9f1c;transition:width .6s}
-.soal{position:fixed;left:10px;right:10px;bottom:34px;max-width:640px;max-height:52%;overflow:auto;margin:auto;background:#fffe;border-radius:22px;padding:14px;z-index:2;text-align:center}
-.soal h2{font-size:17px;margin-bottom:10px}
+.top{position:fixed;top:max(.5rem,env(safe-area-inset-top));left:.7rem;right:.7rem;display:flex;justify-content:space-between;align-items:center;z-index:3}
+.brand{display:flex;align-items:center;gap:.5rem;font-weight:700;font-size:1.2rem;background:#fffc;padding:.25rem .9rem .25rem .35rem;border-radius:3rem}
+.brand svg{width:2.3rem;height:2.3rem}
+button{cursor:pointer;border:0;border-radius:1rem;font-weight:600;color:#fff;background:#1598e8;box-shadow:0 .3rem 0 #0a67a8}
+button:active:not(:disabled){transform:translateY(.25rem);box-shadow:none}
+.ikon{width:2.7rem;height:2.7rem;font-size:1.2rem;margin-left:.5rem}
+.layar{position:fixed;inset:0;display:flex;padding:4.5rem 1rem 2.5rem;z-index:2;overflow:auto}
+.kartu{margin:auto;width:min(27rem,100%);background:#ffffffd9;border:2px solid #fff;border-radius:1.6rem;padding:1.3rem;text-align:center}
+h1{font-size:1.9rem;line-height:1.1;margin-bottom:.9rem}
+input{width:100%;padding:.75rem;border-radius:.9rem;border:3px solid #7cc8f5;font-size:1.1rem;text-align:center;margin-bottom:.9rem}
+.besar{width:100%;padding:.85rem;font-size:1.3rem;background:#ff9f1c;box-shadow:0 .35rem 0 #c46f00}
+footer{position:fixed;bottom:max(.3rem,env(safe-area-inset-bottom));width:100%;text-align:center;font-size:.75rem;font-weight:600;z-index:1}
+.hud{position:fixed;top:4.2rem;left:.6rem;right:.6rem;background:#fffd;border-radius:1rem;padding:.4rem .9rem;z-index:2;font-weight:600;font-size:.9rem}
+.baris{display:flex;justify-content:space-between;gap:.5rem}
+.bar{height:.6rem;background:#cdeafd;border-radius:1rem;overflow:hidden;margin-top:.3rem}
+.bar i{display:block;height:100%;width:0;background:#ff9f1c}
+.soal{position:fixed;left:.5rem;right:.5rem;bottom:1.6rem;height:46%;overflow:auto;background:#fffe;border-radius:1.3rem;padding:.8rem;z-index:2;text-align:center}
 .tonton h2,.tonton .opsi{display:none}
-#aksi{font-size:13px;opacity:.75;margin-top:4px}
-.opsi{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:6px}
-.opsi button{padding:10px;font-size:15px}
-.opsi .benar{background:#22b573;box-shadow:0 6px 0 #137a4b}
-.opsi .salah{background:#e5484d;box-shadow:0 6px 0 #9e2a2e}
-#umpan{margin:8px 0;font-size:15px}
-#lanjut{padding:9px 28px;font-size:16px}
-@media(max-width:420px){.opsi{grid-template-columns:1fr}.soal{max-height:56%}}
-@media(max-height:500px){.soal{left:auto;top:122px;width:55%;max-height:none}.hud{top:60px}}
-.gel{position:fixed;bottom:-40px;border-radius:50%;border:2px solid #fff9;background:#fff3;animation:naik linear infinite;pointer-events:none}
-@keyframes naik{to{transform:translateY(-110vh)}}
+#aksi{font-size:.85rem;opacity:.75;margin-top:.3rem}
+.soal h2{font-size:1.1rem;margin-bottom:.6rem}
+.opsi{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;padding-bottom:.4rem}
+.opsi button{padding:.65rem;font-size:.95rem}
+.opsi .benar{background:#22b573}
+.opsi .salah{background:#e5484d}
+#umpan{margin:.5rem 0;font-size:1rem}
+#lanjut{padding:.6rem 1.8rem;font-size:1rem}
+@media(max-width:420px){.opsi{grid-template-columns:1fr}.soal{height:52%}}
+/* layar lebar (PC, IFP, HP lanskap): kartu soal di kanan */
+@media(orientation:landscape){
+ .soal{left:auto;width:38%;height:auto;top:8.6rem;display:flex;flex-direction:column;justify-content:safe center}
+ .opsi{grid-template-columns:1fr}
+}
+@media(orientation:landscape) and (max-height:500px){html{font-size:12px}}
 </style>
 </head>
 <body>
 <div class="top">
   <div class="brand">
-    <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#1598e8"/><path d="M20 4l2.4 5 5.4.6-4 3.8 1.1 5.4-4.9-2.8-4.9 2.8 1.1-5.4-4-3.8 5.4-.6z" fill="#ffd23f"/><circle cx="26" cy="22" r="4" fill="#fff"/><path d="M9 26q9-9 17 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M5 30q4-4 8 0t8 0t8 0t7 0" stroke="#bdf0ff" stroke-width="3" fill="none"/></svg>
+    <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#1598e8"/><path d="M20 4l2.4 5 5.4.6-4 3.8 1.1 5.4-4.9-2.8-4.9 2.8 1.1-5.4-4-3.8 5.4-.6z" fill="#ffd23f"/><circle cx="26" cy="22" r="4" fill="#fff"/><path d="M9 26q9-9 17 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M5 30q4-4 8 0t8 0t8 0t7 0" stroke="#bdf0ff" stroke-width="3" fill="none"/></svg>
     S.R.L Course
   </div>
   <div><button class="ikon" id="bFull" aria-label="Layar penuh">⛶</button><button class="ikon" id="bMute" aria-label="Suara">🔊</button></div>
@@ -146,27 +150,22 @@ const MULAI_X = -19, FINIS_X = 19;
 let posX = MULAI_X, targetX = MULAI_X, aksi = null, mode = 'lobby', getar = 0, waktu = 0;
 
 function mesh(geo, warna, induk, x=0, y=0, z=0){
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color:warna, roughness:.7, flatShading:true}));
-  m.position.set(x,y,z); m.receiveShadow = true; induk.add(m); return m;
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({color:warna}));
+  m.position.set(x,y,z); induk.add(m); return m;
 }
 const kotak = (w,h,d) => new THREE.BoxGeometry(w,h,d);
 const bola = r => new THREE.SphereGeometry(r,10,8);
 const grup = (induk,x=0,y=0,z=0) => { const g = new THREE.Group(); g.position.set(x,y,z); induk.add(g); return g; };
 
 function buatDunia(){
-  renderer = new THREE.WebGLRenderer({antialias:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer = new THREE.WebGLRenderer({antialias: innerWidth*innerHeight*devicePixelRatio**2 < 2.5e6, powerPreference:'high-performance'});
   document.body.prepend(renderer.domElement);
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9fe3ff); scene.fog = new THREE.Fog(0x9fe3ff,30,70);
   camera = new THREE.PerspectiveCamera(50,1,.1,200);
   scene.add(new THREE.HemisphereLight(0xffffff,0x3a7ca5,.75));
   const matahari = new THREE.DirectionalLight(0xffffff,.8);
-  matahari.position.set(8,18,10); matahari.castShadow = true;
-  matahari.shadow.mapSize.set(1024,1024); matahari.shadow.radius = 4;
-  Object.assign(matahari.shadow.camera,{left:-26,right:26,top:14,bottom:-14});
-  scene.add(matahari);
+  matahari.position.set(8,18,10); scene.add(matahari);
 
   // kolam, keramik, tali lintasan, dinding finis
   mesh(kotak(42,.4,12), 0x4fc3f7, scene, 0,-2.4,0);
@@ -174,17 +173,18 @@ function buatDunia(){
   [-21.5,21.5].forEach(x => mesh(kotak(1,2.8,12), 0xf1e3c6, scene, x,-1.1,0));
   [-3,0,3].forEach(z => mesh(kotak(36,.05,.3), 0x0d5c91, scene, 0,-2.17,z));
   // tali lintasan: satu draw call
-  const tali = new THREE.InstancedMesh(bola(.18), new THREE.MeshStandardMaterial(), 82), mat = new THREE.Matrix4();
+  const tali = new THREE.InstancedMesh(bola(.18), new THREE.MeshLambertMaterial(), 82), mat = new THREE.Matrix4();
   let n = 0;
   [-2,2].forEach(z => { for (let x=-20;x<=20;x++) { tali.setMatrixAt(n, mat.makeTranslation(x,0,z)); tali.setColorAt(n++, new THREE.Color(x%4 ? 0xffffff : 0xff5a5f)); } });
   scene.add(tali);
+  papan = mesh(kotak(2.8,2.7,3.4), 0xf1e3c6, scene, MULAI_X-1.4,-1.05,0); papan.visible = false;
   // dinding latihan (tolakan & sentuhan)
   dinding = mesh(kotak(.3,2,2.6), 0xf1e3c6, scene); dinding.visible = false;
   const geo = new THREE.OctahedronGeometry(.14);
   for (let i=0;i<120;i++) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({transparent:true})); m.visible = false; scene.add(m); partikel.push({m,umur:0}); }
   for (let i=0;i<8;i++) mesh(kotak(.1,.4,.9), i%2 ? 0x222222 : 0xffffff, scene, 20.95,.3,-3.2+i*.92);
   air = new THREE.Mesh(new THREE.PlaneGeometry(42,12,42,12),
-    new THREE.MeshStandardMaterial({color:0x1fa8e8, transparent:true, opacity:.55, roughness:.25, flatShading:true}));
+    new THREE.MeshLambertMaterial({color:0x1fa8e8, transparent:true, opacity:.55}));
   air.rotation.x = -Math.PI/2; scene.add(air);
 
   // perenang low-poly: kepala ke arah +x
@@ -207,18 +207,22 @@ function buatDunia(){
     mesh(kotak(.18,.14,.34), 0x7b2ff7, lutut, -.75,0,s*.05);
     kaki.push({g:pinggul,l:lutut,s});
   });
-  renang.traverse(o => { if (o.isMesh) o.castShadow = true; });
   ukuran(); addEventListener('resize', ukuran);
 }
 
 function ukuran(){
-  const w = innerWidth, h = innerHeight;
-  renderer.setSize(w,h); camera.aspect = w/h;
-  camera.fov = w<h ? 68 : 50;
-  if (mode === 'main') {
-    if (h < 500) camera.setViewOffset(w,h,w*.26,h*.02,w,h);
-    else camera.setViewOffset(w,h,0,h*.17,w,h);
-  } else camera.clearViewOffset();
+  if (!renderer) return;
+  let w = innerWidth, t = innerHeight, atas = 0;
+  if (mode === 'main' && !$('panel').classList.contains('hide')) {
+    atas = $('hud').getBoundingClientRect().bottom;
+    const k = $('panel').getBoundingClientRect();
+    if (innerWidth > innerHeight) w = k.left; else t = k.top;
+  }
+  const tinggi = Math.max(120, t-atas);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5, Math.sqrt(anggaran/(w*tinggi))));
+  renderer.setSize(w,tinggi); renderer.domElement.style.top = atas+'px';
+  camera.aspect = w/tinggi;
+  camera.fov = mode === 'main' ? 45 : camera.aspect < 1 ? 68 : 50;
   camera.updateProjectionMatrix();
 }
 
@@ -318,12 +322,13 @@ const PILIHAN = [
 const GERAK = {};
 SOAL_CADANGAN.forEach((s,i) => PILIHAN[i].split(' ').forEach((g,j) => GERAK[s[1]+'|'+s[2+j]] = g));
 
-let lalu = 0, kini = datar(), lambat = 0, dinding;
+let lalu = 0, kini = datar(), lambat = 0, dinding, papan, anggaran = 1.1e6, rata = 16;
 function animasi(ms){
   requestAnimationFrame(animasi);
   const asli = (ms-lalu)/1000 || 0, dt = Math.min(.05,asli); lalu = ms; waktu += dt;
-  // perangkat lambat: turunkan kualitas sekali
-  if (lambat >= 0 && asli < .5) { lambat = asli > .03 ? lambat+1 : Math.max(0,lambat-1); if (lambat > 45) { lambat = -1; renderer.setPixelRatio(1); renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); ukuran(); } }
+  // jika masih berat, kecilkan resolusi gambar bertahap
+  if (asli > 0 && asli < .5) rata += (asli*1000-rata)*.05;
+  if (rata > 24 && anggaran > 2.5e5) { anggaran *= .7; rata = 16; ukuran(); }
   const p = air.geometry.attributes.position;
   for (let i=0;i<p.count;i++) p.setZ(i, Math.sin(p.getX(i)*.8+waktu*2)*.08 + Math.cos(p.getY(i)*1.3+waktu*1.6)*.07);
   p.needsUpdate = true;
@@ -338,6 +343,17 @@ function animasi(ms){
     if (aksi.langkah[0] !== 'tenggelam' && P.sp+Math.abs(P.a[0]) > .5 && P.r === 0 && Math.random() < .3) semburan(1,0xffffff,posX-1.6,.05,.8,1.5,5);
     if (t >= aksi.durasi && !aksi.beres) { aksi.beres = true; if (aksi.akhir) aksi.akhir(); }
   } else if (soal[nomor] && soal[nomor][0] === 1) berdiri(P);
+  const awal = mode === 'main' && nomor === 0;
+  if (awal) {
+    const jenis = aksi && aksi.langkah[0];
+    if (jenis === 'lancar' || jenis === 'tenggelam') P.x += 1.8;
+    else {
+      // berdiri di papan; pilihan "lompat" membawa perenang turun ke air
+      const turun = jenis === 'lompat' ? Math.min(1,Math.max(0,(waktu-aksi.mulai)/aksi.durasi*2-.8)) : 0;
+      P.y += 2.55*(1-turun); P.x += turun*3-1;
+    }
+  }
+  if (papan) papan.visible = awal;
   P.y += Math.sin(waktu*2)*.05;
 
   // haluskan perpindahan antar pose
@@ -358,9 +374,12 @@ function animasi(ms){
   }
   getar = Math.max(0,getar-dt);
   const g = () => (Math.random()-.5)*getar;
-  if (mode === 'lobby') camera.position.set(posX+6+Math.sin(waktu*.3), 3.2, 7);
-  else camera.position.set(posX-2+g(), 4.2+g(), 6.8);
-  camera.lookAt(posX+(mode==='lobby'?0:.6), 0, 0);
+  if (mode === 'lobby') { camera.position.set(posX+6+Math.sin(waktu*.3), 3.2, 7); camera.lookAt(posX,0,0); }
+  else {
+    const jarak = Math.max(7, 9/camera.aspect), x = posX+kini.x+g(), y = kini.y*.8+g();
+    camera.position.set(x-jarak*.22, y+jarak*.36, jarak*.91);
+    camera.lookAt(x, y, 0);
+  }
   renderer.render(scene,camera);
 }
 
@@ -381,7 +400,6 @@ function mulai(){
   mode = 'main'; posX = targetX = MULAI_X; aksi = null;
   $('lobby').classList.add('hide'); $('hasil').classList.add('hide');
   $('hud').classList.remove('hide'); $('hNama').textContent = '🏊 ' + nama;
-  if (renderer) ukuran();
   tampilSoal();
 }
 
@@ -400,6 +418,7 @@ function tampilSoal(){
     b.onclick = () => jawab(b,h);
     return b;
   }));
+  ukuran();
 }
 
 function jawab(tombol, huruf){
@@ -442,7 +461,7 @@ $('lanjut').onclick = () => {
   suara.klik(); nomor++;
   if (nomor < soal.length) return tampilSoal();
   // berenang sampai menyentuh dinding finis
-  $('panel').classList.add('hide'); $('hBar').style.width = '100%'; $('hStage').textContent = 'Menuju Finis';
+  $('panel').classList.add('hide'); ukuran(); $('hBar').style.width = '100%'; $('hStage').textContent = 'Menuju Finis';
   targetX = FINIS_X; aksi = {langkah:['lancar'], durasi:4, mulai:waktu}; suara.percik();
   setTimeout(selesai, 3500);
 };
@@ -482,12 +501,6 @@ $('bFull').onclick = () => {
   if (document.fullscreenElement) document.exitFullscreen();
   else if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
 };
-for (let i=0;i<14;i++) {
-  const d = document.createElement('i'), u = 8+Math.random()*22;
-  d.className = 'gel';
-  d.style.cssText = `left:${Math.random()*100}%;width:${u}px;height:${u}px;animation-duration:${6+Math.random()*8}s;animation-delay:-${Math.random()*9}s`;
-  document.body.appendChild(d);
-}
 // Jika 3D gagal dimuat, kuis tetap bisa dimainkan
 try { buatDunia(); requestAnimationFrame(animasi); } catch (e) { console.warn('3D tidak tersedia', e); }
 </script>
