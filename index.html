@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Petualangan Renang Gaya Dada | S.R.L Course</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Fredoka,system-ui,sans-serif}
+html,body{height:100%;overflow:hidden;background:#7ed6ff;color:#08395c}
+canvas{position:fixed;inset:0;display:block}
+.hide{display:none!important}
+.shake{animation:sh .45s}
+@keyframes sh{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.top{position:fixed;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;z-index:3}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:20px;background:#fffc;padding:5px 14px 5px 6px;border-radius:40px}
+button{cursor:pointer;border:0;border-radius:16px;font-weight:600;color:#fff;background:#1598e8;box-shadow:0 6px 0 #0a67a8;transition:.08s}
+button:active:not(:disabled){transform:translateY(5px);box-shadow:0 1px 0 #0a67a8}
+.ikon{width:44px;height:44px;font-size:20px;margin-left:8px}
+.layar{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:74px 14px 44px;z-index:2;overflow:auto}
+.kartu{margin:auto;width:min(440px,100%);background:#ffffffc4;backdrop-filter:blur(10px);border:2px solid #fff;border-radius:26px;padding:20px;text-align:center;box-shadow:0 14px 40px #0453}
+h1{font-size:clamp(24px,6vw,34px);line-height:1.1;margin-bottom:14px}
+input{width:100%;padding:13px;border-radius:14px;border:3px solid #7cc8f5;font-size:18px;text-align:center;margin-bottom:14px}
+.besar{width:100%;padding:14px;font-size:21px;background:#ff9f1c;box-shadow:0 6px 0 #c46f00}
+footer{position:fixed;bottom:max(8px,env(safe-area-inset-bottom));width:100%;text-align:center;font-size:13px;font-weight:600;z-index:3;text-shadow:0 0 6px #fff}
+.hud{position:fixed;top:66px;left:12px;right:12px;max-width:640px;margin:auto;background:#fffd;border-radius:18px;padding:8px 14px;z-index:2;font-weight:600;font-size:14px}
+.baris{display:flex;justify-content:space-between;gap:8px}
+.bar{height:10px;background:#cdeafd;border-radius:9px;overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;width:0;background:#ff9f1c;transition:width .6s}
+.soal{position:fixed;left:10px;right:10px;bottom:34px;max-width:640px;max-height:52%;overflow:auto;margin:auto;background:#fffe;border-radius:22px;padding:14px;z-index:2;text-align:center}
+.soal h2{font-size:17px;margin-bottom:10px}
+.opsi{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:6px}
+.opsi button{padding:10px;font-size:15px}
+.opsi .benar{background:#22b573;box-shadow:0 6px 0 #137a4b}
+.opsi .salah{background:#e5484d;box-shadow:0 6px 0 #9e2a2e}
+#umpan{margin:8px 0;font-size:15px}
+#lanjut{padding:9px 28px;font-size:16px}
+@media(max-width:420px){.opsi{grid-template-columns:1fr}.soal{max-height:56%}}
+@media(max-height:500px){.soal{left:auto;top:122px;width:55%;max-height:none}.hud{top:60px}}
+.gel{position:fixed;bottom:-40px;border-radius:50%;border:2px solid #fff9;background:#fff3;animation:naik linear infinite;pointer-events:none}
+@keyframes naik{to{transform:translateY(-110vh)}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand">
+    <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#1598e8"/><path d="M20 4l2.4 5 5.4.6-4 3.8 1.1 5.4-4.9-2.8-4.9 2.8 1.1-5.4-4-3.8 5.4-.6z" fill="#ffd23f"/><circle cx="26" cy="22" r="4" fill="#fff"/><path d="M9 26q9-9 17 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M5 30q4-4 8 0t8 0t8 0t7 0" stroke="#bdf0ff" stroke-width="3" fill="none"/></svg>
+    S.R.L Course
+  </div>
+  <div><button class="ikon" id="bFull" aria-label="Layar penuh">⛶</button><button class="ikon" id="bMute" aria-label="Suara">🔊</button></div>
+</div>
+
+<div class="layar" id="lobby"><div class="kartu">
+  <h1>PETUALANGAN RENANG GAYA DADA</h1>
+  <input id="nama" maxlength="50" placeholder="Nama Siswa" autocomplete="off">
+  <button class="besar" id="bMulai">MULAI BERMAIN</button>
+  <p id="info" style="margin-top:12px;font-size:14px"></p>
+</div></div>
+
+<div class="hud hide" id="hud">
+  <div class="baris"><span id="hNama"></span><span id="hStage"></span><span id="hSkor"></span></div>
+  <div class="bar"><i id="hBar"></i></div>
+</div>
+<div class="soal hide" id="panel">
+  <h2 id="tanya"></h2><div class="opsi" id="opsi"></div>
+  <p id="umpan"></p><button id="lanjut" class="hide">Lanjut ➜</button>
+</div>
+<div class="layar hide" id="hasil"><div class="kartu">
+  <h1>🏁 FINIS!</h1><h2 id="rNama"></h2>
+  <p style="font-size:56px;font-weight:700" id="rSkor"></p><p id="rInfo"></p>
+  <p id="rKirim" style="margin:10px 0"></p>
+  <button class="hide" id="bUlang" style="padding:8px 18px;margin-bottom:14px">Kirim ulang</button>
+  <button class="besar" id="bLagi">MAIN LAGI</button>
+</div></div>
+<footer>Dikembangkan oleh: AHMAD SHOLEH, S.Pd.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ISI dengan URL Web App Google Apps Script (berakhiran /exec)
+const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbyD84sPcHQ6uCnunXQM1GjSwjpx09M4jXxdtzvX0uOrEtwJook0jJesp_FwxuNU_iqkJQ/exec';
+const SOAL_CADANGAN = [
+  [1,'Apa yang sebaiknya dilakukan sebelum masuk kolam?','Langsung melompat','Pemanasan','Makan kenyang','Berlari di tepi kolam','B','Pemanasan membantu mencegah kram dan cedera.'],
+  [1,'Bagi perenang pemula, latihan sebaiknya dilakukan di ...','Kolam paling dalam','Bawah papan loncat','Kolam dangkal','Kolam tanpa pengawas','C','Di kolam dangkal kaki dapat menapak sehingga lebih aman.'],
+  [1,'Cara mengambil napas saat berenang gaya dada adalah ...','Menghirup lewat mulut di atas air','Menghirup di dalam air','Menahan napas terus','Menghirup saat menyelam','A','Udara dihirup lewat mulut ketika kepala berada di atas air.'],
+  [1,'Udara dibuang dengan cara ...','Ditahan sampai finis','Diembuskan sekaligus di atas air','Ditelan','Diembuskan perlahan di dalam air','D','Embuskan perlahan di dalam air hingga muncul gelembung.'],
+  [2,'Posisi streamline berarti tubuh ...','Tegak lurus','Lurus sejajar permukaan air','Melengkung','Duduk di dasar','B','Tubuh lurus dan sejajar air mengurangi hambatan.'],
+  [2,'Meluncur biasanya diawali dengan ...','Tolakan kaki pada dinding kolam','Tepukan tangan','Lompatan di tempat','Gerakan kepala','A','Tolakan dinding memberi dorongan awal untuk meluncur.'],
+  [2,'Gerakan kaki gaya dada mirip gerakan kaki ...','Bebek','Kuda','Katak','Burung','C','Karena itu gaya dada sering disebut gaya katak.'],
+  [2,'Urutan gerakan tungkai gaya dada yang benar adalah ...','Tendang, tarik tumit, rapatkan, putar','Rapatkan, tendang, putar, tarik','Putar, rapatkan, tarik, tendang','Tarik tumit, putar telapak keluar, tendang, rapatkan','D','Tarik, putar, tendang ke belakang-samping, lalu rapatkan.'],
+  [3,'Gerakan lengan gaya dada diawali dari posisi ...','Kedua lengan lurus ke depan','Lengan di samping paha','Lengan di belakang kepala','Satu lengan di atas','A','Siklus dimulai dari posisi streamline.'],
+  [3,'Waktu terbaik mengambil napas adalah saat ...','Kaki menendang','Meluncur','Tangan menarik ke bawah dada','Lengan diam lurus','C','Tarikan lengan membantu mengangkat kepala.'],
+  [3,'Setelah mengambil napas, kedua lengan ...','Diputar ke belakang','Didorong lurus ke depan','Dilipat di punggung','Dibiarkan di pinggul','B','Dorong lurus ke depan untuk kembali streamline.'],
+  [3,'Gerakan kedua lengan pada gaya dada dilakukan secara ...','Bergantian','Satu lengan saja','Acak','Bersamaan dan simetris','D','Kedua lengan bergerak serentak dan seimbang.'],
+  [4,'Urutan koordinasi gaya dada yang benar adalah ...','Tarik lengan, napas, dorong lengan, tendang, meluncur','Tendang, meluncur, napas, tarik, dorong','Napas, tendang, tarik, meluncur, dorong','Meluncur, tendang, dorong, napas, tarik','A','Urutan ini membuat gerakan efisien.'],
+  [4,'Fungsi fase meluncur adalah ...','Menambah hambatan','Memanfaatkan dorongan dan menghemat tenaga','Untuk berdiri','Untuk berbalik','B','Meluncur memanfaatkan dorongan tendangan.'],
+  [4,'Tendangan kaki dilakukan ketika lengan ...','Menarik ke dada','Membuka ke samping','Mulai lurus kembali ke depan','Berada di pinggul','C','Menendang saat lengan lurus mengurangi hambatan.'],
+  [4,'Saat finis gaya dada, dinding disentuh dengan ...','Satu tangan','Kaki','Kepala','Dua tangan bersamaan','D','Aturan gaya dada mewajibkan sentuhan dua tangan.']
+];
+const STAGE = ['Keselamatan & Napas','Meluncur & Kaki','Lengan & Napas','Koordinasi ke Finis'];
+const $ = id => document.getElementById(id);
+
+/* ---------- AUDIO ---------- */
+class SoundManager {
+  constructor(){ this.mute = false; this.ctx = null; }
+  mulai(){
+    if (this.ctx) return this.ctx.resume();
+    const A = window.AudioContext || window.webkitAudioContext;
+    if (!A) return;
+    this.ctx = new A();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = this.mute ? 0 : 1;
+    this.master.connect(this.ctx.destination);
+    let i = 0;
+    const lagu = [523,659,784,659,587,698,880,698,523,659,784,1047,988,784,587,0];
+    setInterval(() => { const f = lagu[i++ % lagu.length]; if (f && !document.hidden) this.nada(f,.25,0,'triangle',.05); }, 300);
+  }
+  toggle(){ this.mute = !this.mute; if (this.master) this.master.gain.value = this.mute ? 0 : 1; }
+  nada(f, lama, tunda=0, tipe='sine', vol=.2, akhir){
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + tunda, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = tipe; o.frequency.setValueAtTime(f,t);
+    if (akhir) o.frequency.exponentialRampToValueAtTime(akhir, t+lama);
+    g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+lama);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t+lama);
+  }
+  klik(){ this.nada(700,.08,0,'square',.1); }
+  benar(){ [523,659,784,1047].forEach((f,i) => this.nada(f,.25,i*.1,'triangle')); }
+  salah(){ this.nada(180,.5,0,'sawtooth',.15,90); }
+  gelembung(){ for (let i=0;i<8;i++) this.nada(300+Math.random()*300,.12,i*.18,'sine',.15,1200); }
+  percik(){
+    if (!this.ctx) return;
+    const c = this.ctx, b = c.createBuffer(1, c.sampleRate*.6, c.sampleRate), d = b.getChannelData(0);
+    for (let i=0;i<d.length;i++) d[i] = (Math.random()*2-1) * (1-i/d.length);
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = b; f.type = 'bandpass'; f.frequency.value = 1100; g.gain.value = .35;
+    s.connect(f); f.connect(g); g.connect(this.master); s.start();
+  }
+}
+const suara = new SoundManager();
+
+/* ---------- DUNIA 3D ---------- */
+let renderer, scene, camera, air, renang, badan, kepala, lengan = [], kaki = [], partikel = [];
+const MULAI_X = -19, FINIS_X = 19;
+let posX = MULAI_X, targetX = MULAI_X, aksi = null, mode = 'lobby', getar = 0, waktu = 0;
+
+function mesh(geo, warna, induk, x=0, y=0, z=0){
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color:warna, roughness:.7, flatShading:true}));
+  m.position.set(x,y,z); m.castShadow = true; m.receiveShadow = true; induk.add(m); return m;
+}
+const kotak = (w,h,d) => new THREE.BoxGeometry(w,h,d);
+const bola = r => new THREE.SphereGeometry(r,10,8);
+const grup = (induk,x=0,y=0,z=0) => { const g = new THREE.Group(); g.position.set(x,y,z); induk.add(g); return g; };
+
+function buatDunia(){
+  renderer = new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.body.prepend(renderer.domElement);
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x9fe3ff); scene.fog = new THREE.Fog(0x9fe3ff,30,70);
+  camera = new THREE.PerspectiveCamera(50,1,.1,200);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x3a7ca5,.75));
+  const matahari = new THREE.DirectionalLight(0xffffff,.8);
+  matahari.position.set(8,18,10); matahari.castShadow = true;
+  matahari.shadow.mapSize.set(2048,2048); matahari.shadow.radius = 4;
+  Object.assign(matahari.shadow.camera,{left:-26,right:26,top:14,bottom:-14});
+  scene.add(matahari);
+
+  // kolam, keramik, tali lintasan, dinding finis
+  mesh(kotak(42,.4,12), 0x4fc3f7, scene, 0,-2.4,0);
+  [-6.5,6.5].forEach(z => mesh(kotak(44,2.8,1), 0xf1e3c6, scene, 0,-1.1,z));
+  [-21.5,21.5].forEach(x => mesh(kotak(1,2.8,12), 0xf1e3c6, scene, x,-1.1,0));
+  [-3,0,3].forEach(z => mesh(kotak(36,.05,.3), 0x0d5c91, scene, 0,-2.17,z));
+  [-2,2].forEach(z => { for (let x=-20;x<=20;x+=1) mesh(bola(.18), x%4 ? 0xffffff : 0xff5a5f, scene, x,0,z); });
+  for (let i=0;i<8;i++) mesh(kotak(.1,.4,.9), i%2 ? 0x222222 : 0xffffff, scene, 20.95,.3,-3.2+i*.92);
+  air = new THREE.Mesh(new THREE.PlaneGeometry(42,12,60,20),
+    new THREE.MeshStandardMaterial({color:0x1fa8e8, transparent:true, opacity:.55, roughness:.25, flatShading:true}));
+  air.rotation.x = -Math.PI/2; scene.add(air);
+
+  // perenang low-poly: kepala ke arah +x
+  renang = grup(scene, posX, 0, 0); badan = grup(renang);
+  const kulit = 0xffc49b, baju = 0xff7a1a;
+  mesh(kotak(1.3,.45,.75), baju, badan);
+  kepala = grup(badan,.95,.08,0);
+  mesh(bola(.4), kulit, kepala);
+  mesh(new THREE.SphereGeometry(.43,12,8,0,Math.PI*2,0,Math.PI/2), 0x7b2ff7, kepala, .03,.05,0).rotation.z = -.5;
+  [-.15,.15].forEach(z => mesh(bola(.09), 0x10243a, kepala, .36,.02,z));
+  [-1,1].forEach(s => {
+    const bahu = grup(badan,.5,0,s*.48);
+    mesh(kotak(.95,.2,.2), kulit, bahu, .48,0,0);
+    mesh(bola(.15), kulit, bahu, 1,0,0);
+    lengan.push({g:bahu,s});
+    const pinggul = grup(badan,-.65,0,s*.22);
+    mesh(kotak(.7,.24,.24), baju, pinggul, -.35,0,0);
+    const lutut = grup(pinggul,-.7,0,0);
+    mesh(kotak(.7,.2,.2), kulit, lutut, -.35,0,0);
+    mesh(kotak(.18,.14,.34), 0x7b2ff7, lutut, -.75,0,s*.05);
+    kaki.push({g:pinggul,l:lutut,s});
+  });
+  ukuran(); addEventListener('resize', ukuran);
+}
+
+function ukuran(){
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w,h); camera.aspect = w/h;
+  camera.fov = w<h ? 68 : 50;
+  if (mode === 'main') {
+    if (h < 500) camera.setViewOffset(w,h,w*.26,h*.02,w,h);
+    else camera.setViewOffset(w,h,0,h*.17,w,h);
+  } else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
+
+function semburan(n, warna, x, y, sebar, naik, gravitasi){
+  for (let i=0;i<n;i++) {
+    const m = new THREE.Mesh(new THREE.OctahedronGeometry(.07+Math.random()*.1),
+      new THREE.MeshBasicMaterial({color:warna, transparent:true}));
+    m.position.set(x+(Math.random()-.5)*sebar, y, (Math.random()-.5)*sebar);
+    scene.add(m);
+    partikel.push({m, vx:(Math.random()-.5)*2, vy:naik*(.5+Math.random()), vz:(Math.random()-.5)*2, g:gravitasi, umur:1.2});
+  }
+}
+
+// Satu siklus gerak: lengan (0..1) lalu kaki (0..1)
+const puncak = p => Math.sin(Math.PI*Math.min(1,Math.max(0,p)));
+function pose(stage, t){
+  const f = (t*.9)%1;
+  let tarik = 0, tendang = 0;
+  if (stage === 3) tarik = puncak(f);
+  if (stage === 2) tendang = puncak(f);
+  if (stage === 4) { tarik = puncak(f/.5); tendang = puncak((f-.4)/.45); }
+  lengan.forEach(a => a.g.rotation.set(0, -a.s*tarik*1.5, -tarik*.7));
+  kaki.forEach(k => { k.g.rotation.set(0, k.s*tendang*.75, -tendang*.25); k.l.rotation.set(0, -k.s*tendang*1.3, tendang*.7); });
+  kepala.position.y = .08 + tarik*.35;
+  badan.rotation.z = tarik*.25;
+}
+
+let lalu = 0;
+function animasi(ms){
+  requestAnimationFrame(animasi);
+  const dt = Math.min(.05,(ms-lalu)/1000 || 0); lalu = ms; waktu += dt;
+  const p = air.geometry.attributes.position;
+  for (let i=0;i<p.count;i++) p.setZ(i, Math.sin(p.getX(i)*.8+waktu*2)*.08 + Math.cos(p.getY(i)*1.3+waktu*1.6)*.07);
+  p.needsUpdate = true;
+
+  if (aksi && waktu > aksi.sampai) aksi = null;
+  posX += (targetX-posX)*Math.min(1,dt*1.3);
+  let y = .05 + Math.sin(waktu*2)*.05, tegak = 0;
+  pose(0,0);
+  if (mode === 'lobby') {
+    tegak = Math.PI/2; y = -.1 + Math.sin(waktu*2)*.12;
+    lengan.forEach(a => a.g.rotation.set(0, -a.s*2.6, 0));
+    lengan[1].g.rotation.y = -.7 + Math.sin(waktu*6)*.45; // melambai
+  } else if (aksi) {
+    const s = aksi.stage, t = waktu-aksi.mulai;
+    if (s === 1) {
+      tegak = Math.PI/2; const q = puncak(t/2.6);
+      y = -.1 - q*.9; kepala.position.y = .08 - q*.25;
+      if (Math.random() < .5) semburan(1,0xffffff, posX+.3, -.5, .6, 1.4, 0);
+    } else {
+      pose(s,t);
+      if (Math.random() < .5 && s !== 3) semburan(2,0xffffff, posX-1.8, .05, .8, 1.6, 5);
+      if (s === 4 && Math.random() < .5) semburan(1,0xffd23f, posX-.5, .5, 1.6, 2, 2);
+    }
+  } else if (mode === 'main' && soal[nomor] && soal[nomor][0] === 1) {
+    tegak = Math.PI/2; y = -.1;
+    lengan.forEach(a => a.g.rotation.y = -a.s*2.8);
+  }
+  renang.position.set(posX,y,0);
+  renang.rotation.z += (tegak-renang.rotation.z)*Math.min(1,dt*5);
+
+  partikel = partikel.filter(q => {
+    q.umur -= dt; q.vy -= q.g*dt;
+    q.m.position.x += q.vx*dt; q.m.position.y += q.vy*dt; q.m.position.z += q.vz*dt;
+    q.m.material.opacity = Math.max(0,q.umur);
+    if (q.umur > 0) return true;
+    scene.remove(q.m); q.m.geometry.dispose(); q.m.material.dispose(); return false;
+  });
+
+  getar = Math.max(0,getar-dt);
+  const g = () => (Math.random()-.5)*getar;
+  if (mode === 'lobby') camera.position.set(posX+6+Math.sin(waktu*.3), 3.2, 7);
+  else camera.position.set(posX-2+g(), 4.2+g(), 6.8);
+  camera.lookAt(posX+(mode==='lobby'?0:.6), 0, 0);
+  renderer.render(scene,camera);
+}
+
+/* ---------- PERMAINAN ---------- */
+let soal = SOAL_CADANGAN, nomor = 0, benar = 0, nama = '', idMain = '';
+
+// Ambil soal dari Sheets; jika gagal pakai cadangan
+if (GAS_API_URL) fetch(GAS_API_URL).then(r => r.json()).then(j => {
+  const d = (j.data || []).filter(s => s[1] && 'ABCD'.includes(s[6]) && s[6].length === 1 && s[0]>=1 && s[0]<=4);
+  if (mode === 'lobby' && [1,2,3,4].every(n => d.some(s => s[0] === n))) soal = d.sort((a,b) => a[0]-b[0]);
+}).catch(() => {});
+
+function mulai(){
+  nama = $('nama').value.trim();
+  if (!nama) { $('info').textContent = 'Isi namamu dulu, ya!'; return $('nama').focus(); }
+  suara.mulai(); suara.klik();
+  nomor = benar = 0; idMain = Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+  mode = 'main'; posX = targetX = MULAI_X; aksi = null;
+  $('lobby').classList.add('hide'); $('hasil').classList.add('hide');
+  $('hud').classList.remove('hide'); $('hNama').textContent = '🏊 ' + nama;
+  if (renderer) ukuran();
+  tampilSoal();
+}
+
+function tampilSoal(){
+  const s = soal[nomor];
+  $('panel').classList.remove('hide'); $('lanjut').classList.add('hide');
+  $('hStage').textContent = 'Stage ' + s[0] + ': ' + STAGE[s[0]-1];
+  $('hSkor').textContent = 'Skor ' + Math.round(benar/soal.length*100);
+  $('hBar').style.width = (nomor/soal.length*100) + '%';
+  $('tanya').textContent = (nomor+1) + '/' + soal.length + '. ' + s[1];
+  $('umpan').textContent = '';
+  $('opsi').replaceChildren(...['A','B','C','D'].map((h,i) => {
+    const b = document.createElement('button');
+    b.textContent = h + '. ' + s[2+i];
+    b.onclick = () => jawab(b,h);
+    return b;
+  }));
+}
+
+function jawab(tombol, huruf){
+  const s = soal[nomor], tepat = huruf === s[6], semua = [...$('opsi').children];
+  semua.forEach(b => b.disabled = true);
+  semua['ABCD'.indexOf(s[6])].classList.add('benar');
+  if (tepat) {
+    benar++; targetX += (FINIS_X-MULAI_X-3)/soal.length;
+    aksi = {stage:s[0], mulai:waktu, sampai:waktu+2.8};
+    suara.benar();
+    if (s[0] === 1) suara.gelembung(); else suara.percik();
+  } else {
+    tombol.classList.add('salah'); suara.salah(); getar = .5;
+    document.body.classList.add('shake');
+    setTimeout(() => document.body.classList.remove('shake'), 500);
+  }
+  $('umpan').textContent = (tepat ? '✅ Benar! ' : '❌ Belum tepat. ') + s[7];
+  $('hSkor').textContent = 'Skor ' + Math.round(benar/soal.length*100);
+  $('lanjut').classList.remove('hide');
+}
+
+$('lanjut').onclick = () => {
+  suara.klik(); nomor++;
+  if (nomor < soal.length) return tampilSoal();
+  // berenang sampai menyentuh dinding finis
+  $('panel').classList.add('hide'); $('hBar').style.width = '100%'; $('hStage').textContent = 'Menuju Finis';
+  targetX = FINIS_X; aksi = {stage:4, mulai:waktu, sampai:waktu+3.5}; suara.percik();
+  setTimeout(selesai, 3500);
+};
+
+function selesai(){
+  const skor = Math.round(benar/soal.length*100);
+  const predikat = skor>=86 ? 'Sangat Baik' : skor>=71 ? 'Baik' : skor>=56 ? 'Cukup' : 'Perlu Latihan';
+  $('hud').classList.add('hide'); $('hasil').classList.remove('hide');
+  $('rNama').textContent = nama; $('rSkor').textContent = skor;
+  $('rInfo').textContent = `Benar ${benar} dari ${soal.length} soal • ${predikat}`;
+  suara.benar(); kirim(skor);
+}
+
+async function kirim(skor){
+  const id = idMain;
+  $('bUlang').classList.add('hide');
+  if (!GAS_API_URL) return $('rKirim').textContent = 'Mode offline: nilai tidak dikirim.';
+  $('rKirim').textContent = 'Mengirim nilai...';
+  try {
+    const r = await fetch(GAS_API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify({id, nama, skor})});
+    if (!(await r.json()).success) throw 0;
+    if (id === idMain) $('rKirim').textContent = '✅ Nilai tersimpan.';
+  } catch {
+    if (id !== idMain) return;
+    $('rKirim').textContent = '⚠️ Nilai belum terkirim. Periksa internet.';
+    $('bUlang').classList.remove('hide'); $('bUlang').onclick = () => kirim(skor);
+  }
+}
+
+$('bMulai').onclick = mulai;
+$('bLagi').onclick = mulai;
+$('nama').onkeydown = e => { if (e.key === 'Enter') mulai(); };
+$('bMute').onclick = () => { suara.mulai(); suara.toggle(); $('bMute').textContent = suara.mute ? '🔇' : '🔊'; };
+$('bFull').onclick = () => {
+  const el = document.documentElement;
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+};
+for (let i=0;i<14;i++) {
+  const d = document.createElement('i'), u = 8+Math.random()*22;
+  d.className = 'gel';
+  d.style.cssText = `left:${Math.random()*100}%;width:${u}px;height:${u}px;animation-duration:${6+Math.random()*8}s;animation-delay:-${Math.random()*9}s`;
+  document.body.appendChild(d);
+}
+// Jika 3D gagal dimuat, kuis tetap bisa dimainkan
+try { buatDunia(); requestAnimationFrame(animasi); } catch (e) { console.warn('3D tidak tersedia', e); }
+</script>
+</body>
+</html>
